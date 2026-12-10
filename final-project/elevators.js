@@ -1,4 +1,4 @@
-import { simulationCore } from './wasm-core.js';
+import { simulationCore } from './wasm-core.js?v=63093c7';
 
 export const FLOOR_COUNT = 12;
 export const ELEVATOR_COUNT = 3;

@@ -1,6 +1,6 @@
-import { ROWS, COLS, createEcosystem, stepEcosystem, addOrganisms } from './ecosystem.js';
-import { createBuilding, stepBuilding, addPassenger, removePassenger, recallElevators, floorLabel, getBuildingSnapshot, setAutoArrivals } from './elevators.js';
-import { loadSimulationCore } from './wasm-core.js';
+import { ROWS, COLS, createEcosystem, stepEcosystem, addOrganisms } from './ecosystem.js?v=63093c7';
+import { createBuilding, stepBuilding, addPassenger, removePassenger, recallElevators, floorLabel, getBuildingSnapshot, setAutoArrivals } from './elevators.js?v=63093c7';
+import { loadSimulationCore } from './wasm-core.js?v=63093c7';
 
 const $ = (id) => document.getElementById(id);
 const format = (n) => Number(n).toLocaleString('zh-TW');
