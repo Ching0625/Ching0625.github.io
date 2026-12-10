@@ -119,9 +119,28 @@ function resetB() {
   drawBuilding(performance.now());
 }
 
+function eventMessageText(value) {
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  if (Array.isArray(value)) return value.map(eventMessageText).filter(Boolean).join(' · ');
+  if (value && typeof value === 'object') {
+    for (const key of ['text', 'message', 'description', 'detail', 'title', 'label']) {
+      if (value[key] !== undefined && value[key] !== value) {
+        const message = eventMessageText(value[key]);
+        if (message) return message;
+      }
+    }
+    const fields = Object.entries(value)
+      .filter(([key, field]) => !['tick', 'id', 'timestamp'].includes(key) && field !== undefined && field !== null)
+      .map(([key, field]) => `${key}: ${eventMessageText(field)}`);
+    return fields.join(' · ') || '模擬狀態已更新';
+  }
+  return '';
+}
+
 function renderEvents(project, events) {
   const container = $(project + '-events');
-  const signature = events.map(e => e.tick + ':' + e.text).join('|');
+  const signature = events.map(e => e.tick + ':' + eventMessageText(e.text ?? e)).join('|');
   if(container.dataset.signature === signature) return;
   container.dataset.signature = signature;
   container.replaceChildren();
@@ -131,7 +150,7 @@ function renderEvents(project, events) {
   for (const event of events.slice(0,8)) {
     const row = document.createElement('div'); row.className = 'event-row';
     const time = document.createElement('span'); time.className = 'event-time'; time.textContent = 't ' + event.tick;
-    const message = document.createElement('span'); message.className = 'event-text'; message.textContent = event.text;
+    const message = document.createElement('span'); message.className = 'event-text'; message.textContent = eventMessageText(event.text ?? event) || '模擬狀態已更新';
     row.append(time,message);container.append(row);
   }
 }
