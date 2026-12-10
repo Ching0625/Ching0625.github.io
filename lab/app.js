@@ -4,7 +4,8 @@
   const $ = (id) => document.getElementById(id);
   const tabs = [...document.querySelectorAll('.project-tab')];
   const panes = { eco: $('pane-eco'), lift: $('pane-lift') };
-  let current = 'eco', core = null, lastFrame = performance.now(), ecoAccumulator = 0, liftAccumulator = 0;
+  let current = 'eco', core = null, lastFrame = performance.now(), lastCanvasAnimation = 0, ecoAccumulator = 0, liftAccumulator = 0;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const COLORS = { plant: '#24a99a', consumer: '#ef8cae', lifts: ['#56b89e', '#819de7', '#f1a45e'] };
   const CATS = ['🐱', '🐈', '🐈‍⬛', '😺', '😸', '😻', '😽', '🙀', '🐈‍⬛', '😹'];
   const safeFloor = (f) => f === 10 ? 'A' : f === 11 ? 'B' : f === 12 ? 'C' : String(f);
@@ -31,8 +32,9 @@
     }
   }
 
-  function drawEco() {
+  function drawEco(now = performance.now()) {
     const canvas = $('eco-canvas'); if (!canvas || !core) return;
+    const motionTime = reducedMotion.matches ? 0 : now;
     const bounds = canvas.getBoundingClientRect(); if (!bounds.width || !bounds.height) return;
     const dpr = Math.min(devicePixelRatio || 1, 2), cellW = bounds.width / 80, cellH = bounds.height / 24;
     if (canvas.width !== Math.round(bounds.width * dpr) || canvas.height !== Math.round(bounds.height * dpr)) { canvas.width = Math.round(bounds.width * dpr); canvas.height = Math.round(bounds.height * dpr); }
@@ -42,6 +44,9 @@
       const x = (i % 80) * cellW, y = Math.floor(i / 80) * cellH, cx = x + cellW / 2, cy = y + cellH / 2;
       ctx.fillStyle = type === 1 ? 'rgba(36,169,154,.12)' : 'rgba(239,140,174,.16)';
       ctx.beginPath(); ctx.roundRect(x + .45, y + .35, Math.max(1, cellW - .9), Math.max(1, cellH - .7), Math.min(2.5, cellH * .2)); ctx.fill();
+      const phase = i * 2.399963 + motionTime / 1000 * (type === 1 ? 2.2 : 1.35);
+      ctx.save(); ctx.translate(Math.sin(phase) * Math.min(1.25, cellW * .16), Math.cos(phase * 1.15) * Math.min(.9, cellH * .15));
+      if (type === 2) { ctx.translate(cx, cy); ctx.rotate(Math.sin(phase) * .055); ctx.translate(-cx, -cy); }
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       if (Math.min(cellW, cellH) >= 7) {
         const glyph = type === 1 ? (eCall('get_symbols') ? '🐟' : '🐠') : (eCall('get_symbols') ? '🐈' : '🐱');
@@ -54,6 +59,7 @@
         if (type === 1) { ctx.ellipse(cx, cy, scale * .32, scale * .23, 0, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.moveTo(px + scale * .25, cy); ctx.lineTo(px, py + scale * .2); ctx.lineTo(px, py + scale * .8); ctx.closePath(); ctx.fill(); }
         else { ctx.moveTo(px + scale * .12, py + scale * .35); ctx.lineTo(px + scale * .18, py); ctx.lineTo(px + scale * .42, py + scale * .22); ctx.lineTo(px + scale * .62, py + scale * .22); ctx.lineTo(px + scale * .84, py); ctx.lineTo(px + scale * .9, py + scale * .35); ctx.quadraticCurveTo(px + scale, py + scale * .8, cx, py + scale); ctx.quadraticCurveTo(px, py + scale * .82, px + scale * .12, py + scale * .35); ctx.fill(); }
       }
+      ctx.restore();
     }
       if (eCall('get_grid')) { ctx.beginPath(); ctx.strokeStyle = 'rgba(89, 151, 113, .17)'; ctx.lineWidth = .55; for (let c = 1; c < 80; c++) { const x = c * cellW; ctx.moveTo(x, 0); ctx.lineTo(x, bounds.height); } for (let r = 1; r < 24; r++) { const y = r * cellH; ctx.moveTo(0, y); ctx.lineTo(bounds.width, y); } ctx.stroke(); }
   }
@@ -84,8 +90,9 @@
   }
 
   function positionCanvas(canvas, event) { const r = canvas.getBoundingClientRect(); return { x: (event.clientX - r.left) * (canvas.clientWidth / r.width), y: (event.clientY - r.top) * (canvas.clientHeight / r.height), w: canvas.clientWidth, h: canvas.clientHeight }; }
-  function drawBuilding() {
-    const canvas = $('lift-canvas'); if (!canvas || !core) return; const r = canvas.getBoundingClientRect(); if (!r.width || !r.height) return; const dpr = Math.min(devicePixelRatio || 1, 2); canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
+  function drawBuilding(now = performance.now()) {
+    const canvas = $('lift-canvas'); if (!canvas || !core) return; const r = canvas.getBoundingClientRect(); if (!r.width || !r.height) return; const dpr = Math.min(devicePixelRatio || 1, 2), pixelWidth = Math.round(r.width * dpr), pixelHeight = Math.round(r.height * dpr); if (canvas.width !== pixelWidth) canvas.width = pixelWidth; if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
+    const motionTime = reducedMotion.matches ? 0 : now;
     const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, r.width, r.height); ctx.fillStyle = '#f4f8ff'; ctx.fillRect(0, 0, r.width, r.height);
     const compact = r.width < 500, top = 15, bottom = 13, h = (r.height - top - bottom) / 12, labelX = 25, x = compact ? 53 : 73, colW = compact ? Math.max(33, (r.width - x - 22) * .40) : Math.max(52, (r.width - x - 35) * .39), rideW = compact ? Math.max(37, (r.width - x - 20) * .23) : 89, waitX = x + colW + rideW + (compact ? 7 : 15), stayW = Math.max(50, r.width - waitX - 10);
     const maxCount = Math.max(1, ...Array.from({ length: 12 }, (_, i) => Math.max(lCall('get_floor_count', i + 1, 0), lCall('get_floor_count', i + 1, 1))));
@@ -103,7 +110,9 @@
         ctx.fillStyle = COLORS.lifts[li]; ctx.beginPath(); ctx.roundRect(bx, y + 2, bw, bh, 5); ctx.fill();
         ctx.fillStyle = '#fffdf8'; ctx.strokeStyle = '#8d765d'; ctx.lineWidth = .65; ctx.beginPath(); ctx.roundRect(bx + 2, y + 3.5, Math.max(10, bw - 4), Math.max(11, bh - 11), 3); ctx.fill(); ctx.stroke();
         const load = lCall('get_capacity', li), px = bx + bw / 2, py = cy - (compact ? 1 : 3), catSize = Math.max(compact ? 9 : 14, Math.min(compact ? 12 : 17, h * .55));
-        ctx.font = `${catSize}px "Segoe UI Emoji", "Apple Color Emoji", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(load ? CATS[(li * 3 + load + f) % CATS.length] : CATS[li], px, py);
+        const catPhase = motionTime / 1000 * 2 + li * 1.7 + f * .25;
+        ctx.save(); ctx.translate(0, Math.sin(catPhase) * Math.min(1.7, h * .06)); ctx.translate(px, py); ctx.rotate(Math.sin(catPhase * .7) * .07); ctx.translate(-px, -py);
+        ctx.font = `${catSize}px "Segoe UI Emoji", "Apple Color Emoji", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(load ? CATS[(li * 3 + load + f) % CATS.length] : CATS[li], px, py); ctx.restore();
         const badge = load ? `🐾${load}` : '等貓', badgeW = Math.max(18, badge.length * (compact ? 5 : 6) + 5), badgeY = y + h - 10; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(px - badgeW / 2, badgeY, badgeW, 10, 5); ctx.fill(); ctx.fillStyle = '#514637'; ctx.font = `bold ${compact ? 7 : 8}px sans-serif`; ctx.fillText(badge, px, badgeY + 5);
       });
       ctx.fillStyle = '#737e76'; ctx.textAlign = 'left'; ctx.fillText(String(rest), x + 5, cy);
@@ -144,13 +153,13 @@
   }
 
   function paint() { if (!core) return; paintEcoStats(); paintLiftStats(); if (current === 'eco') { drawEco(); if ($('eco-chart').dataset.last !== `${eCall('get_hist_count')}-${eCall('get_time')}`) { drawChart(); $('eco-chart').dataset.last = `${eCall('get_hist_count')}-${eCall('get_time')}`; } } else drawBuilding(); }
-  function frame(now) { const delta = Math.min(100, now - lastFrame); lastFrame = now; if (core) { if (eCall('get_running')) { ecoAccumulator += delta * eCall('get_speed') / 460; let changed = false; while (ecoAccumulator >= 1) { eCall('step'); ecoAccumulator -= 1; changed = true; } if (changed) { drawEco(); paintEcoStats(); } } if (lCall('get_running')) { liftAccumulator += delta * lCall('get_speed') / 460; let changed = false; while (liftAccumulator >= 1) { lCall('step'); liftAccumulator -= 1; changed = true; } if (changed) { drawBuilding(); paintLiftStats(); } } } requestAnimationFrame(frame); }
+  function frame(now) { const delta = Math.min(100, now - lastFrame); lastFrame = now; if (core) { let ecoChanged = false, liftChanged = false; if (eCall('get_running')) { ecoAccumulator += delta * eCall('get_speed') / 460; while (ecoAccumulator >= 1) { eCall('step'); ecoAccumulator -= 1; ecoChanged = true; } if (ecoChanged) paintEcoStats(); } if (lCall('get_running')) { liftAccumulator += delta * lCall('get_speed') / 460; while (liftAccumulator >= 1) { lCall('step'); liftAccumulator -= 1; liftChanged = true; } if (liftChanged) paintLiftStats(); } const animate = !reducedMotion.matches && now - lastCanvasAnimation >= 50; if (current === 'eco' && (ecoChanged || animate)) drawEco(now); if (current === 'lift' && (liftChanged || animate)) drawBuilding(now); if (ecoChanged || liftChanged || animate) lastCanvasAnimation = now; } requestAnimationFrame(frame); }
 
   function openRules() { const lift = current === 'lift', dialog = $('rules-dialog'); $('rules-eyebrow').textContent = `FIELD STUDY / 0${lift ? 2 : 1}`; $('rules-title').textContent = lift ? '電梯調度規則' : '生態模擬規則'; $('rules-content').replaceChildren(); const blocks = lift ? [
     ['樓層與乘客', '大樓共 12 層，10、11、12 樓標示為 A、B、C。三台電梯各可搭載 10 人，全樓最多 150 人。課堂示範情境會照目前規則預跑 50 個時間單位。'],
-    ['上下客與停靠', '電梯到站先讓已到達目的樓層的乘客下車，再接同方向的候梯乘客。上行只接目的樓層較高的人，下行只接目的樓層較低的人；方向不合者繼續等候。上下客後停留 max(2, ceil((上車＋下車人數) × 0.7)) 個時間單位。'],
+    ['上下客與停靠', '電梯到站先讓已到達目的樓層的貓咪下車，再接同方向的候梯貓咪。上行只接目的樓層較高的貓咪，下行只接目的樓層較低的貓咪；方向不合者繼續等候。上下客後停留 max(2, ceil((上車＋下車數) × 0.7)) 個時間單位。'],
     ['移動與派車', '每兩個時間單位移動一層。載客電梯依照車內乘客目的地方向行駛，只接順路且方向相同的乘客；空電梯可以依派車結果改變方向。一樓呼叫優先派給累計使用量較低且可服務的電梯，其他樓層選最近的電梯；條件相同時選編號較小的。每移動一層，使用量增加車內人數＋3。召回不清除使用量或車內乘客。'],
-    ['旅程與人流', '抵達目的樓層後停留 20–100 個時間單位。停留結束後，80% 機率回一樓離開，20% 機率前往其他樓層。自動人流開啟時，每個模擬時間單位從一樓隨機新增 0–2 人。平均等候按每次上車計；離場平均按完成旅程的離場乘客計。']
+    ['旅程與人流', '抵達目的樓層後停留 20–100 個時間單位。停留結束後，80% 機率回一樓離開，20% 機率前往其他樓層。自動人流開啟時，每個模擬時間單位從一樓隨機新增 0–2 隻貓咪。平均等候按每次上車計；離場平均按完成旅程的離場貓咪計。']
   ] : [
     ['棲地和輪次', '世界為 24 列、80 欄，四周邊界不連通；每格只能有一隻生物。每一輪先固定記錄當時的生產者與消費者，再先處理生產者、後處理消費者。本輪新個體從下一輪開始活動。'],
     ['生產者', '每輪隨機移動到周圍八格中的一個空格，無空格時留在原位。每經過四個時間單位嘗試在相鄰空格繁殖；每次嘗試都會重設繁殖計時，沒有空格就不繁殖。'],
