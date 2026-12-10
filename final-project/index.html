@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111e31">
+  <meta name="description" content="長庚大學程式設計 Final Project：可操作的生態模擬與三台電梯調度，逐步觀察每個時間單位的變化。">
+  <title>Final Project 互動實驗室｜CGU AI</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='17' fill='%23111e31'/%3E%3Cpath d='M16 44V20h14v10H16m22-10h10v24H34V34h14' fill='none' stroke='%2379e5c6' stroke-width='5' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#project-a" aria-label="CGU AI 互動實驗室首頁">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span><strong>CGU <b>AI</b></strong><small>PROGRAMMING STUDIO</small></span>
+    </a>
+    <div class="header-right"><span class="course-label">程式設計 · FINAL PROJECT</span><button class="icon-button" id="fullscreen" title="全螢幕展示" aria-label="全螢幕展示"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button></div>
+  </header>
+
+  <main>
+    <section class="page-intro">
+      <div><p class="eyebrow">把規則寫成程式，讓結果自己說話</p><h1>Final Project <span>互動實驗室</span></h1><p class="intro-text">按下開始，觀察生命與人流。也可以慢下來，看清楚每一步。</p><p class="project-source"><a href="./wasm_sim.cpp" target="_blank" rel="noopener">瀏覽器核心 C++</a><a href="./main.cpp" target="_blank" rel="noopener">C++ 終端版本</a><span>C++17 · WebAssembly</span></p></div>
+      <div class="intro-badge"><span class="brackets">{ }</span><span>陣列、迴圈與函式<br><strong>兩個專題，同一種解題思維</strong></span></div>
+    </section>
+
+    <nav class="project-tabs" role="tablist" aria-label="選擇專題">
+      <button class="project-tab active" id="tab-a" role="tab" aria-selected="true" aria-controls="panel-a" data-project="a"><span class="tab-letter">A</span><span><strong>生態模擬</strong><small>生產者 × 消費者</small></span><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 25c0-13 8-19 21-19 0 13-6 21-19 21M8 25 23 10M15 18h8M15 18v-7"/></svg></span></button>
+      <button class="project-tab" id="tab-b" role="tab" aria-selected="false" aria-controls="panel-b" data-project="b"><span class="tab-letter">B</span><span><strong>電梯調度</strong><small>12 層樓 × 3 台電梯</small></span><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="6" y="4" width="20" height="24" rx="2"/><path d="M16 4v24M10 13l3-3 3 3M17 19l3 3 3-3"/></svg></span></button>
+    </nav>
+
+    <section class="project-panel" id="panel-a" role="tabpanel" aria-labelledby="tab-a">
+      <div class="metrics" aria-label="生態模擬統計">
+        <div class="metric"><span class="metric-label">模擬時間</span><strong><span id="a-tick">0</span><small>單位</small></strong><span class="metric-note" id="a-status-note">每一次更新，都是一輪新變化</span></div>
+        <div class="metric"><span class="metric-label"><i class="dot green"></i>生產者</span><strong id="a-producers">400</strong><span class="metric-note">每 4 個時間單位嘗試繁殖</span></div>
+        <div class="metric"><span class="metric-label"><i class="dot coral"></i>消費者</span><strong id="a-consumers">140</strong><span class="metric-note">捕食後繁殖，連續 4 單位飢餓死亡</span></div>
+        <div class="metric"><span class="metric-label">棲地使用率</span><strong><span id="a-occupancy">28.1</span><small>%</small></strong><span class="metric-note"><span id="a-free">1,380</span> 格空間可用</span></div>
+      </div>
+      <div class="workbench">
+        <div class="visual-column">
+          <section class="simulation-card ecosystem-card">
+            <div class="simulation-heading"><div><span class="live-label" id="a-live"><i></i>執行中</span><h2>一方小小的生態系</h2></div><div class="canvas-options"><button class="quiet-button" id="a-grid" aria-pressed="true">格線</button><button class="quiet-button" id="a-symbols" aria-pressed="false">符號模式</button><span class="dimensions">80 × 24</span></div></div>
+            <div class="ecosystem-stage" id="ecosystem-stage"><canvas id="ecosystem-canvas" width="1280" height="384" tabindex="0" aria-label="80乘24生態模擬格子，可用滑鼠加入生物"></canvas><div class="canvas-tooltip" id="a-tooltip" hidden></div><div class="empty-notice" id="a-empty" role="status" hidden><strong id="a-end-title">模擬已終止</strong><small id="a-end-detail"></small></div></div>
+            <div class="canvas-footer"><div class="legend"><span><i class="organism-producer"></i>生產者</span><span><i class="organism-consumer"></i>消費者</span><span class="hungry-legend"><i></i>飢餓警示</span></div><span id="a-interaction-hint">點選格子可加入生物</span></div>
+          </section>
+
+          <section class="chart-card"><div class="section-heading"><div><h3>族群變化</h3><p>從數量變化，觀察兩種生物如何互相影響</p></div><span class="subtle-label">最近 180 個時間單位</span></div><canvas id="population-chart" height="140" aria-label="生產者與消費者數量趨勢圖"></canvas><div class="chart-summary"><span>繁殖 <strong id="a-births">0</strong></span><span>捕食 <strong id="a-eaten">0</strong></span><span>飢餓死亡 <strong id="a-deaths">0</strong></span><span class="chart-axis" id="a-chart-range">t = 0</span></div></section>
+        </div>
+        <aside class="control-column">
+          <section class="control-card"><div class="section-heading"><h3>實驗控制台</h3><span class="control-kicker">PROJECT A</span></div>
+            <div class="playback"><button class="primary-button" id="a-play"><span data-play-icon>Ⅱ</span><span data-play-text>暫停模擬</span></button><button class="secondary-button step-button" id="a-step" title="暫停並前進一個時間單位">單步</button><button class="icon-button reset-button" id="a-reset" title="依目前數量重新開始" aria-label="重新開始生態模擬"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 10a8 8 0 1 1 .8 7M4 4v6h6"/></svg></button></div>
+            <div class="speed-control"><label for="a-speed">播放速度 <strong id="a-speed-label">3 單位／秒</strong></label><input type="range" id="a-speed" min="1" max="12" value="3"><div class="range-labels"><span>仔細觀察</span><span>快速演化</span></div></div>
+            <div class="control-divider"></div>
+            <h4>初始族群</h4><div class="preset-row" aria-label="生態初始情境"><button class="preset active" data-preset="balanced">標準生態</button><button class="preset" data-preset="producers">生產者多</button><button class="preset" data-preset="consumers">消費者多</button></div>
+            <div class="number-fields"><label for="initial-producers"><span><i class="dot green"></i>生產者</span><input id="initial-producers" type="number" min="0" max="1920" step="1" value="400" inputmode="numeric"></label><label for="initial-consumers"><span><i class="dot coral"></i>消費者</span><input id="initial-consumers" type="number" min="0" max="1920" step="1" value="140" inputmode="numeric"></label></div><button class="outline-button full-width" id="a-apply">套用數量，重新開始</button><p class="input-note" id="a-input-note">總數上限 1,920 隻；位置隨機分配。</p>
+            <div class="control-divider"></div><div class="section-heading compact"><h4>中途加入生物</h4><span class="subtle-label">不重置時間</span></div><div class="inject-buttons"><button id="a-add-producer"><span class="green-text">＋</span> 20 生產者</button><button id="a-add-consumer"><span class="coral-text">＋</span> 10 消費者</button></div><label class="select-label" for="a-paint-type">點選格子加入<select id="a-paint-type"><option value="1">生產者</option><option value="2">消費者</option></select></label>
+          </section>
+          <section class="event-card"><div class="section-heading compact"><h3>剛剛發生了什麼？</h3><span class="event-pulse" aria-hidden="true"></span></div><div class="event-list" id="a-events"></div></section>
+        </aside>
+      </div>
+      <div class="learning-note"><span class="note-icon" aria-hidden="true">?</span><p><strong>試著想一想</strong>　如果消費者太多，牠們一定會佔滿整個世界嗎？先猜一個結果，再切換「消費者多」的情境。</p><button class="text-button" data-open-rules="a">查看模擬規則</button></div>
+    </section>
+
+    <section class="project-panel" id="panel-b" role="tabpanel" aria-labelledby="tab-b" hidden>
+      <div class="metrics" aria-label="電梯模擬統計">
+        <div class="metric"><span class="metric-label">模擬時間</span><strong><span id="b-tick">50</span><small>單位</small></strong><span class="metric-note" id="b-status-note">課堂情境已先模擬 50 個時間單位</span></div>
+        <div class="metric"><span class="metric-label">目前總人數</span><strong><span id="b-active">0</span><small>/ 150</small></strong><span class="metric-note"><span id="b-staying">0</span> 人在樓層停留</span></div>
+        <div class="metric"><span class="metric-label"><i class="dot amber"></i>等候搭乘</span><strong><span id="b-waiting">0</span><small>人</small></strong><span class="metric-note"><span id="b-riding">0</span> 人正在搭乘</span></div>
+        <div class="metric"><span class="metric-label">平均每趟等待時間</span><strong><span id="b-average">0.0</span><small>單位</small></strong><span class="metric-note">以已完成上車的搭乘次數計算</span></div>
+      </div>
+      <div class="workbench building-workbench">
+        <div class="visual-column">
+          <section class="simulation-card building-card"><div class="simulation-heading"><div><span class="live-label" id="b-live"><i></i>執行中</span><h2>一座持續運作的大樓</h2></div><div class="canvas-options"><button class="quiet-button" id="b-symbols" aria-pressed="false">符號模式</button><span class="dimensions">12F · 3 LIFTS</span></div></div>
+            <div class="building-balance" aria-label="同一時間點的人數核對"><span>停留 <strong id="b-balance-staying">0</strong> ＋ 搭乘 <strong id="b-balance-riding">0</strong> ＋ 候梯 <strong id="b-balance-waiting">0</strong> ＝ <strong id="b-balance-total">0</strong> 人</span><span id="b-map-tick">t = 50</span></div>
+            <div class="building-subheads"><span>樓層</span><span class="stay-heading">停留區 <small id="b-heading-staying">0 人</small></span><span>電梯</span><span class="wait-heading">候梯區 <small id="b-heading-waiting">0 人</small></span></div><div class="building-stage"><canvas id="building-canvas" width="1200" height="760" aria-label="左側樓層停留，中間三台電梯，右側候梯；點選右側候梯區可新增乘客" tabindex="0"></canvas></div>
+            <div class="canvas-footer"><div class="legend"><span><i class="dot stay-dot"></i>左：停留中</span><span><i class="dot green"></i>中：搭乘中</span><span><i class="dot amber"></i>右：候梯中</span></div><span>候梯人員的符號代表目的樓層</span></div>
+            <p class="building-display-note">C++ 模擬核心 · 同方向搭乘：上行只接向上，下行只接向下。車廂小字為累計使用量；每移動一層累加「車內人數＋3」。點選右側候梯區可新增乘客。</p>
+          </section>
+          <section class="elevator-details" id="elevator-details" aria-label="三台電梯狀態"></section><details class="floor-count-details"><summary>各樓層人數明細</summary><table><thead><tr><th>樓層</th><th>左側停留</th><th>右側候梯</th></tr></thead><tbody id="b-floor-ledger"></tbody></table><p>車內乘客只計入電梯人數，不重複計入左右兩側。</p></details>
+        </div>
+        <aside class="control-column"><section class="control-card"><div class="section-heading"><h3>中控操作台</h3><span class="control-kicker">PROJECT B</span></div><div class="playback"><button class="primary-button" id="b-play"><span data-play-icon>Ⅱ</span><span data-play-text>暫停模擬</span></button><button class="secondary-button step-button" id="b-step" title="暫停並前進一個時間單位">單步</button><button class="icon-button reset-button" id="b-reset" title="依目前情境重新開始" aria-label="重新開始電梯模擬"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 10a8 8 0 1 1 .8 7M4 4v6h6"/></svg></button></div>
+            <div class="speed-control"><label for="b-speed">播放速度 <strong id="b-speed-label">3 單位／秒</strong></label><input type="range" id="b-speed" min="1" max="12" value="3"><div class="range-labels"><span>觀察上下客</span><span>加速運轉</span></div></div><div class="control-divider"></div>
+            <label class="field-label" for="b-scenario">開始情境<select id="b-scenario"><option value="showcase">課堂示範 · 預跑 50 單位</option><option value="standard">從空大樓開始 · t = 0</option></select></label><label class="switch-row" for="b-auto"><span><strong>一樓自動產生人流</strong><small>每單位 0–2 人，上限 150 人</small></span><input id="b-auto" type="checkbox" checked role="switch"><span class="switch" aria-hidden="true"></span></label>
+            <div class="control-divider"></div><h4>手動加入乘客</h4><div class="passenger-fields"><label class="field-label" for="b-origin">出發樓層<select id="b-origin"></select></label><label class="field-label" for="b-destination">目的樓層<select id="b-destination"><option value="random">隨機目的地</option></select></label></div><button class="outline-button full-width" id="b-add">＋ 加入 1 位乘客</button><p class="input-note" id="b-input-note">也可以按 1–9、A、B、C，加入對應樓層。</p>
+            <div class="emergency-actions"><button class="secondary-button" id="b-remove">移除 1 人 <kbd>−</kbd></button><button class="secondary-button" id="b-recall">全部回 1F <kbd>R</kbd></button></div>
+          </section><section class="building-stats-card"><h3>運轉累計</h3><dl><div><dt>已離開大樓</dt><dd><span id="b-completed">0</span> 人</dd></div><div><dt>完成上車</dt><dd><span id="b-boardings">0</span> 次</dd></div><div><dt>已結算總等待</dt><dd><span id="b-total-wait">0</span> 單位</dd></div><div><dt>每人平均等待（已離場）</dt><dd><span id="b-person-average">—</span> 單位</dd></div></dl></section><section class="event-card"><div class="section-heading compact"><h3>大樓即時紀錄</h3><span class="event-pulse" aria-hidden="true"></span></div><div class="event-list" id="b-events"></div></section></aside>
+      </div>
+      <div class="learning-note"><span class="note-icon" aria-hidden="true">?</span><p><strong>試著想一想</strong>　最近的電梯一定最快嗎？在一樓加入乘客，看看中控如何依各台電梯累計使用量分配工作。</p><button class="text-button" data-open-rules="b">查看模擬規則</button></div>
+    </section>
+    <footer class="site-footer"><span>長庚大學人工智慧學系 <i></i> 張賢宗老師 · 程式設計</span><span>網頁示範版 <button id="rules-footer">規則與實作約定</button></span></footer>
+  </main>
+
+  <dialog id="rules-dialog"><div class="dialog-top"><div><p class="eyebrow">SIMULATION NOTES</p><h2>規則與實作約定</h2></div><button class="icon-button" id="rules-close" aria-label="關閉規則說明">✕</button></div><div class="dialog-body"><p class="dialog-intro">依課程投影片製作的互動 Demo。時間皆為模擬單位，調整速度只改變播放快慢。</p><section><h3><span class="rule-tag a">A</span> 生態模擬</h3><ul><li>棲地為 24 × 80 格；一格最多一隻生物，初始位置隨機分配。</li><li>每輪先處理生產者，再處理消費者。每隻生物一輪最多行動一次；新生個體下一輪才開始行動。</li><li>生產者每輪從周圍八格中，隨機選擇可用空格移動；到第 4 個時間單位嘗試在相鄰空格繁殖。該次沒有空格就跳過，下一個 4 單位週期再嘗試。</li><li>消費者從相鄰空格或生產者所在格中隨機移動；移到生產者的位置即捕食，並嘗試在相鄰空格繁殖。沒有空格時，仍完成捕食但不繁殖。</li><li>消費者連續 4 個時間單位沒有進食就死亡；捕食後飢餓計時歸零。</li><li>全部 1,920 格都被生產者佔滿，或生產者與消費者全部歸零時，模擬立即終止；時間不再增加，開始與單步操作停用。只剩生產者但尚未滿格時仍繼續模擬。</li><li>邊界不相連，生物不會從畫面另一端出現。閃光代表當輪事件；符號模式以 * 與 C 呈現。</li></ul></section><section><h3><span class="rule-tag b">B</span> 電梯調度</h3><ul><li>12 層樓以 1–9、A、B、C 表示。3 台電梯各最多 10 人，每 2 個時間單位移動一層。</li><li>一樓每單位隨機新增 0–2 人；系統人數上限 150，包含等候、搭乘與樓層停留的人員。</li><li>到目的樓層後停留 20–100 單位；之後 80% 機率回一樓離開，20% 前往 2–B 樓的其他樓層。初次進入者可以前往 2–C 樓。</li><li>上下客停留時間 = max(2, ceil(進出總人數 × 0.7))。到站先下客、再讓同方向的乘客上車：上行只接目的樓層較高者，下行只接目的樓層較低者。反方向乘客留在原樓層等候；滿載且無人下車時，不停靠只需要接人的樓層。</li><li>使用量持續累加：每完成移動一層，增加「該段車內人數 + 3」。空梯每層也增加 3；停靠與開關門不增加。一樓優先指派累計使用量較低的可服務電梯，其他樓層由最近的可服務電梯接送；同值時依電梯編號。</li><li>上行與下行呼叫分開派梯。載客電梯維持目前服務方向，只接前方順路且同方向的乘客；空梯到站後可依候梯方向重新決定服務方向。同樓層上下行都有候梯者時，空梯優先服務等待較久的一側，該輪僅讓同方向者上車。移動中的電梯完成當前一層才重新判斷，不在半層反轉。車廂位置、搭乘人數、左側停留與右側候梯人員均呈現同一個時間單位的狀態。</li><li>平均等待時間 = 已完成上車的等待時間總和 ÷ 上車次數；每次再搭乘都另計一次。尚未上車的等待不計入此平均。「每人平均等待（已離場）」另外加總每位離場者所有搭乘的等待時間，再除以離場人數；手動移除者不計。</li><li>累計使用量以小字顯示在各台電梯車廂內；載客人數以較大文字顯示。使用量不因下樓、乘客離開或 R 召回而減少，只在重新開始模擬時重置。</li><li>R 為投影片的示範功能：所有電梯瞬間回一樓，車內乘客保留並繼續接受服務。移除乘客的操作不算完成旅程。</li></ul></section><div class="rule-footnote"><strong>課程實作提醒</strong><p>本專題不使用 class；以陣列、判斷式、迴圈與函式組織邏輯。這是供課堂觀察的網頁 Demo，作業繳交格式與實作工具仍依老師公告。</p></div></div></dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</body></html>
