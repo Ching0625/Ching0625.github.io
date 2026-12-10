@@ -5,7 +5,8 @@
   const tabs = [...document.querySelectorAll('.project-tab')];
   const panes = { eco: $('pane-eco'), lift: $('pane-lift') };
   let current = 'eco', core = null, lastFrame = performance.now(), ecoAccumulator = 0, liftAccumulator = 0;
-  const COLORS = { plant: '#67c3a5', consumer: '#eda9c2', lifts: ['#84c8ad', '#8da7df', '#e7ad78'] };
+  const COLORS = { plant: '#24a99a', consumer: '#ef8cae', lifts: ['#56b89e', '#819de7', '#f1a45e'] };
+  const CATS = ['🐱', '🐈', '🐈‍⬛', '😺', '😸', '😻', '😽', '🙀', '🐈‍⬛', '😹'];
   const safeFloor = (f) => f === 10 ? 'A' : f === 11 ? 'B' : f === 12 ? 'C' : String(f);
   const put = (id, value) => { $(id).textContent = String(value); };
   const fmt = (value) => new Intl.NumberFormat('zh-Hant').format(Number.isFinite(value) ? value : 0);
@@ -35,16 +36,26 @@
     const bounds = canvas.getBoundingClientRect(); if (!bounds.width || !bounds.height) return;
     const dpr = Math.min(devicePixelRatio || 1, 2), cellW = bounds.width / 80, cellH = bounds.height / 24;
     if (canvas.width !== Math.round(bounds.width * dpr) || canvas.height !== Math.round(bounds.height * dpr)) { canvas.width = Math.round(bounds.width * dpr); canvas.height = Math.round(bounds.height * dpr); }
-    const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#171f1e'; ctx.fillRect(0, 0, bounds.width, bounds.height);
+    const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#fff7e8'; ctx.fillRect(0, 0, bounds.width, bounds.height);
     for (let i = 0; i < 1920; i++) {
       const type = eCall('get_cell', i); if (!type) continue;
-      const x = (i % 80) * cellW, y = Math.floor(i / 80) * cellH, size = Math.max(1.1, Math.min(cellW, cellH) * (type === 2 ? .44 : .31));
-      ctx.fillStyle = type === 1 ? COLORS.plant : COLORS.consumer;
-      if (eCall('get_symbols')) {
-        ctx.font = `${Math.max(8, Math.min(13, cellH * .7))}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(type === 1 ? '✳' : '●', x + cellW / 2, y + cellH / 2);
-      } else { ctx.beginPath(); ctx.arc(x + cellW / 2, y + cellH / 2, size, 0, Math.PI * 2); ctx.fill(); }
+      const x = (i % 80) * cellW, y = Math.floor(i / 80) * cellH, cx = x + cellW / 2, cy = y + cellH / 2;
+      ctx.fillStyle = type === 1 ? 'rgba(36,169,154,.12)' : 'rgba(239,140,174,.16)';
+      ctx.beginPath(); ctx.roundRect(x + .45, y + .35, Math.max(1, cellW - .9), Math.max(1, cellH - .7), Math.min(2.5, cellH * .2)); ctx.fill();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      if (Math.min(cellW, cellH) >= 7) {
+        const glyph = type === 1 ? (eCall('get_symbols') ? '🐟' : '🐠') : (eCall('get_symbols') ? '🐈' : '🐱');
+        ctx.font = `${Math.max(7, Math.min(15, cellH * .92, cellW * 1.08))}px "Segoe UI Emoji", "Apple Color Emoji", sans-serif`;
+        ctx.fillText(glyph, cx, cy + .25);
+      } else {
+        const scale = Math.max(3, Math.min(cellW, cellH) * .92), px = cx - scale / 2, py = cy - scale / 2;
+        ctx.fillStyle = type === 1 ? '#159e91' : '#e879a0';
+        ctx.beginPath();
+        if (type === 1) { ctx.ellipse(cx, cy, scale * .32, scale * .23, 0, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.moveTo(px + scale * .25, cy); ctx.lineTo(px, py + scale * .2); ctx.lineTo(px, py + scale * .8); ctx.closePath(); ctx.fill(); }
+        else { ctx.moveTo(px + scale * .12, py + scale * .35); ctx.lineTo(px + scale * .18, py); ctx.lineTo(px + scale * .42, py + scale * .22); ctx.lineTo(px + scale * .62, py + scale * .22); ctx.lineTo(px + scale * .84, py); ctx.lineTo(px + scale * .9, py + scale * .35); ctx.quadraticCurveTo(px + scale, py + scale * .8, cx, py + scale); ctx.quadraticCurveTo(px, py + scale * .82, px + scale * .12, py + scale * .35); ctx.fill(); }
+      }
     }
-    if (eCall('get_grid')) { ctx.beginPath(); ctx.strokeStyle = 'rgba(200, 218, 207, .10)'; ctx.lineWidth = .55; for (let c = 1; c < 80; c++) { const x = c * cellW; ctx.moveTo(x, 0); ctx.lineTo(x, bounds.height); } for (let r = 1; r < 24; r++) { const y = r * cellH; ctx.moveTo(0, y); ctx.lineTo(bounds.width, y); } ctx.stroke(); }
+      if (eCall('get_grid')) { ctx.beginPath(); ctx.strokeStyle = 'rgba(89, 151, 113, .17)'; ctx.lineWidth = .55; for (let c = 1; c < 80; c++) { const x = c * cellW; ctx.moveTo(x, 0); ctx.lineTo(x, bounds.height); } for (let r = 1; r < 24; r++) { const y = r * cellH; ctx.moveTo(0, y); ctx.lineTo(bounds.width, y); } ctx.stroke(); }
   }
 
   function drawChart() {
@@ -69,23 +80,35 @@
     $('eco-play').textContent = eCall('get_running') ? 'Ⅱ　暫停' : '▶　開始'; $('eco-play').disabled = Boolean(terminal); $('eco-step').disabled = Boolean(terminal); $('eco-add-p').disabled = p + c + 20 > capacity; $('eco-add-c').disabled = p + c + 10 > capacity;
     const hist = eCall('get_hist_count'); if ($('eco-chart').dataset.last !== `${hist}-${eCall('get_time')}`) { drawChart(); $('eco-chart').dataset.last = `${hist}-${eCall('get_time')}`; }
     const events = []; for (let i = 0; i < eCall('get_events'); i++) { const k = eCall('get_event', i, 0), row = eCall('get_event', i, 1), col = eCall('get_event', i, 2); const where = `（第 ${row + 1} 列、第 ${col + 1} 欄）`; const dict = { 1: ['新生產者在棲地中萌芽' + where, 'producer'], 2: ['消費者成功捕食一隻生產者' + where, 'consumer'], 3: ['消費者進食後繁殖，新個體加入棲地' + where, 'consumer'], 4: ['一隻消費者因連續四個時間單位未進食而死亡' + where, 'consumer'], 5: ['所有生物已消失，模擬停止。', ''], 6: ['所有格子都被生產者佔滿，模擬停止。', ''], 10: [`棲地初始化完成：${fmt(eCall('get_event', i, 1))} 隻生產者、${fmt(eCall('get_event', i, 2))} 隻消費者。`, 'producer'], 11: [eCall('get_event', i, 1) === 1 ? `手動加入 ${fmt(eCall('get_event', i, 2))} 隻生產者。` : `手動加入 ${fmt(eCall('get_event', i, 2))} 隻消費者。`, eCall('get_event', i, 1) === 1 ? 'producer' : 'consumer'] }; const item = dict[k] || ['生態系狀態有所變化。', '']; events.push([`T+${fmt(eCall('get_event', i, 4))}`, item[0], item[1]]); }
-    showEvents('eco-events', events);
+      showEvents('eco-events', events.map(([stamp, message, kind]) => [stamp, message.replaceAll('生產者', '小魚').replaceAll('消費者', '貓咪'), kind]));
   }
 
   function positionCanvas(canvas, event) { const r = canvas.getBoundingClientRect(); return { x: (event.clientX - r.left) * (canvas.clientWidth / r.width), y: (event.clientY - r.top) * (canvas.clientHeight / r.height), w: canvas.clientWidth, h: canvas.clientHeight }; }
   function drawBuilding() {
     const canvas = $('lift-canvas'); if (!canvas || !core) return; const r = canvas.getBoundingClientRect(); if (!r.width || !r.height) return; const dpr = Math.min(devicePixelRatio || 1, 2); canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
-    const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, r.width, r.height); ctx.fillStyle = '#171f1e'; ctx.fillRect(0, 0, r.width, r.height);
+    const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, r.width, r.height); ctx.fillStyle = '#f4f8ff'; ctx.fillRect(0, 0, r.width, r.height);
     const compact = r.width < 500, top = 15, bottom = 13, h = (r.height - top - bottom) / 12, labelX = 25, x = compact ? 53 : 73, colW = compact ? Math.max(33, (r.width - x - 22) * .40) : Math.max(52, (r.width - x - 35) * .39), rideW = compact ? Math.max(37, (r.width - x - 20) * .23) : 89, waitX = x + colW + rideW + (compact ? 7 : 15), stayW = Math.max(50, r.width - waitX - 10);
     const maxCount = Math.max(1, ...Array.from({ length: 12 }, (_, i) => Math.max(lCall('get_floor_count', i + 1, 0), lCall('get_floor_count', i + 1, 1))));
     ctx.font = '10px ui-monospace, monospace'; ctx.textBaseline = 'middle';
-    for (let f = 12; f >= 1; f--) { const y = top + (12 - f) * h, cy = y + h * .5; ctx.fillStyle = '#aab4aa'; ctx.textAlign = 'right'; ctx.fillText(safeFloor(f), labelX, cy); ctx.strokeStyle = 'rgba(200,218,207,.12)'; ctx.beginPath(); ctx.moveTo(x - 6, y + h); ctx.lineTo(r.width - 7, y + h); ctx.stroke();
-      ctx.fillStyle = 'rgba(132,200,173,.08)'; ctx.fillRect(x, y + 3, colW, Math.max(4, h - 6)); ctx.fillStyle = '#7caa91'; ctx.textAlign = 'left'; const rest = lCall('get_floor_count', f, 1); ctx.fillText(compact ? `停留 ${rest}` : `停留區　${fmt(rest)}`, x + 3, cy);
-      ctx.fillStyle = 'rgba(237,169,194,.08)'; ctx.fillRect(waitX, y + 3, stayW, Math.max(4, h - 6)); ctx.fillStyle = '#d397b0'; ctx.fillText(compact ? `候梯 ${lCall('get_floor_count', f, 0)}` : `候梯區　${fmt(lCall('get_floor_count', f, 0))}`, waitX + 4, cy);
-      for (let li = 0; li < 3; li++) if (lCall('get_position', li) === f && (lCall('get_stage', li) || f === 1)) { const bx = x + 2 + li * (rideW / 3 - 3); ctx.fillStyle = COLORS.lifts[li]; ctx.beginPath(); ctx.roundRect(bx, y + 2, Math.min(rideW / 3 - 3, 22), Math.max(8, h - 4), 3); ctx.fill(); ctx.fillStyle = '#17201d'; ctx.font = '700 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(String(lCall('get_capacity', li)), bx + Math.min(rideW / 3 - 3, 22) / 2, cy); ctx.font = '10px ui-monospace, monospace'; }
+    for (let f = 12; f >= 1; f--) { const y = top + (12 - f) * h, cy = y + h * .5; ctx.fillStyle = '#736b76'; ctx.textAlign = 'right'; ctx.fillText(safeFloor(f), labelX, cy); ctx.strokeStyle = 'rgba(112,133,173,.22)'; ctx.beginPath(); ctx.moveTo(x - 6, y + h); ctx.lineTo(r.width - 7, y + h); ctx.stroke();
+      ctx.fillStyle = 'rgba(71,181,151,.16)'; ctx.fillRect(x, y + 3, colW, Math.max(4, h - 6)); ctx.fillStyle = '#39927c'; ctx.textAlign = 'left'; const rest = lCall('get_floor_count', f, 1); ctx.fillText(compact ? `休息 ${rest}` : `休息區　${fmt(rest)}`, x + 3, cy);
+      ctx.fillStyle = 'rgba(233,139,174,.19)'; ctx.fillRect(waitX, y + 3, stayW, Math.max(4, h - 6)); ctx.fillStyle = '#bc6685'; ctx.fillText(compact ? `候梯 ${lCall('get_floor_count', f, 0)}` : `候梯區　${fmt(lCall('get_floor_count', f, 0))}`, waitX + 4, cy);
+      const cars = []; for (let li = 0; li < 3; li++) if (lCall('get_position', li) === f) cars.push(li);
+      const carSlot = compact ? Math.max(13, rideW / 3) : Math.max(24, rideW / 3);
+      const occupiedSlot = Math.max(0, (rideW - cars.length * carSlot) / 2);
+      cars.forEach((li, index) => {
+        const bx = x + 1 + occupiedSlot + index * carSlot, bw = Math.max(compact ? 13 : 22, Math.min(compact ? 20 : 29, carSlot - 2)), bh = Math.max(17, h - 4);
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(bx - 1, y + 1, bw + 2, bh + 2, 6); ctx.fill();
+        ctx.strokeStyle = COLORS.lifts[li]; ctx.lineWidth = compact ? 1 : 1.4; ctx.stroke();
+        ctx.fillStyle = COLORS.lifts[li]; ctx.beginPath(); ctx.roundRect(bx, y + 2, bw, bh, 5); ctx.fill();
+        ctx.fillStyle = '#fffdf8'; ctx.strokeStyle = '#8d765d'; ctx.lineWidth = .65; ctx.beginPath(); ctx.roundRect(bx + 2, y + 3.5, Math.max(10, bw - 4), Math.max(11, bh - 11), 3); ctx.fill(); ctx.stroke();
+        const load = lCall('get_capacity', li), px = bx + bw / 2, py = cy - (compact ? 1 : 3), catSize = Math.max(compact ? 9 : 14, Math.min(compact ? 12 : 17, h * .55));
+        ctx.font = `${catSize}px "Segoe UI Emoji", "Apple Color Emoji", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(load ? CATS[(li * 3 + load + f) % CATS.length] : CATS[li], px, py);
+        const badge = load ? `🐾${load}` : '等貓', badgeW = Math.max(18, badge.length * (compact ? 5 : 6) + 5), badgeY = y + h - 10; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(px - badgeW / 2, badgeY, badgeW, 10, 5); ctx.fill(); ctx.fillStyle = '#514637'; ctx.font = `bold ${compact ? 7 : 8}px sans-serif`; ctx.fillText(badge, px, badgeY + 5);
+      });
       ctx.fillStyle = '#737e76'; ctx.textAlign = 'left'; ctx.fillText(String(rest), x + 5, cy);
     }
-    ctx.fillStyle = '#67736c'; ctx.font = '8px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('停　留', x + colW / 2, r.height - 10); ctx.fillText('電　梯', x + colW + rideW / 2, r.height - 10); ctx.fillText('候　梯', waitX + stayW / 2, r.height - 10);
+    ctx.fillStyle = '#67736c'; ctx.font = '8px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('🐾 停　留', x + colW / 2, r.height - 10); ctx.fillText('🐱 電　梯', x + colW + rideW / 2, r.height - 10); ctx.fillText('🐾 候　梯', waitX + stayW / 2, r.height - 10);
   }
 
   function makeFloorList() {
@@ -94,7 +117,21 @@
 
   function makeCars() {
     const host = $('lift-cars'); host.replaceChildren(); const titles = ['01 號', '02 號', '03 號'];
-    for (let i = 0; i < 3; i++) { const card = document.createElement('article'); card.className = 'card car-card'; const head = document.createElement('div'); head.className = 'car-heading'; const title = document.createElement('b'); title.innerHTML = `<i class="lift-dot" style="--dot:${COLORS.lifts[i]}"></i> ${titles[i]}`; const floor = lCall('get_position', i), direction = lCall('get_dir', i); const location = document.createElement('span'); location.textContent = `${safeFloor(floor)} 樓${direction > 0 ? ' ↑' : direction < 0 ? ' ↓' : ''}`; head.append(title, location); const stats = document.createElement('div'); stats.className = 'car-stats'; const phrases = [`${lCall('get_capacity', i)} / 10 人`, `累計使用 ${fmt(lCall('get_used', i))}`, `移動 ${fmt(lCall('get_distance', i))} 層`, lCall('get_stage', i) === 2 ? '停靠中' : lCall('get_stage', i) ? '行駛中' : '待命']; for (const phrase of phrases) { const s = document.createElement('span'); s.textContent = phrase; stats.append(s); } const stop = document.createElement('small'); const sf = lCall('get_stop_floor', i); stop.textContent = sf ? `最近停靠：${safeFloor(sf)} 樓・上車 ${lCall('get_stop_in', i)} 人・下車 ${lCall('get_stop_out', i)} 人` : '尚無停靠紀錄'; card.append(head, stats, stop); host.append(card); }
+    for (let i = 0; i < 3; i++) {
+      const card = document.createElement('article'); card.className = 'card car-card';
+      const head = document.createElement('div'); head.className = 'car-heading';
+      const title = document.createElement('b'); title.innerHTML = `<i class="lift-dot" style="--dot:${COLORS.lifts[i]}"></i> 🐱 ${titles[i]}`;
+      const floor = lCall('get_position', i), direction = lCall('get_dir', i), load = lCall('get_capacity', i);
+      const location = document.createElement('span'); location.textContent = `${safeFloor(floor)} 樓${direction > 0 ? ' ↑' : direction < 0 ? ' ↓' : ''}`; head.append(title, location);
+      const cats = document.createElement('div'); cats.className = 'cat-passengers'; cats.setAttribute('aria-label', `車廂內有 ${load} 位貓咪`);
+      cats.textContent = load ? `${Array.from({ length: Math.min(load, 5) }, (_, j) => CATS[(i * 2 + j + load) % CATS.length]).join(' ')}${load > 5 ? ' …' : ''}　${load} 隻貓咪在車上` : `${CATS[i]} 車廂空空，等貓咪上車`;
+      const stats = document.createElement('div'); stats.className = 'car-stats';
+      const phrases = [`🐾 ${load} / 10 隻`, `累計使用 ${fmt(lCall('get_used', i))}`, `移動 ${fmt(lCall('get_distance', i))} 層`, lCall('get_stage', i) === 2 ? '停靠中' : lCall('get_stage', i) ? '行駛中' : '待命'];
+      for (const phrase of phrases) { const s = document.createElement('span'); s.textContent = phrase; stats.append(s); }
+      const stop = document.createElement('small'), sf = lCall('get_stop_floor', i);
+      stop.textContent = sf ? `最近停靠：${safeFloor(sf)} 樓・上車 ${lCall('get_stop_in', i)} 位・下車 ${lCall('get_stop_out', i)} 位` : '尚無停靠紀錄';
+      card.append(head, cats, stats, stop); host.append(card);
+    }
   }
 
   function paintLiftStats() {
@@ -102,12 +139,12 @@
     setBadge('lift-status', Boolean(lCall('get_running'))); $('lift-play').textContent = lCall('get_running') ? 'Ⅱ　暫停' : '▶　開始'; $('lift-add').disabled = lCall('get_total') >= 150; $('lift-remove').disabled = lCall('get_waiting') === 0;
     makeFloorList(); makeCars();
     const displayFloor = (f) => `${safeFloor(f)} 樓`;
-    const events = []; for (let i = 0; i < lCall('get_event_count'); i++) { const k = lCall('get_event', i, 0), a = lCall('get_event', i, 1), b = lCall('get_event', i, 2), c = lCall('get_event', i, 3); let message = '電梯系統已更新。'; if (k === 1) message = `乘客 ${c ? `#${c}` : ''} 在 ${displayFloor(a)} 呼叫，要前往 ${displayFloor(b)}。`; if (k === 2) message = `已派出 ${a + 1 < 10 ? '0' : ''}${a + 1} 號電梯服務 ${displayFloor(b)} 的${c > 0 ? '上行' : '下行'}呼叫。`; if (k === 3) message = `乘客 #${b} 在 ${displayFloor(a)} 上車，電梯目前載有 ${c} 人。`; if (k === 4) message = `${a < 3 ? ['01', '02', '03'][Math.max(0, a)] + ' 號電梯' : '電梯'}停靠 ${displayFloor(b)}，完成上下客。`; if (k === 5) message = `${a < 3 ? ['01', '02', '03'][Math.max(0, a)] + ' 號電梯' : '電梯'}抵達 ${displayFloor(b)}，車內 ${c} 人。`; if (k === 6) message = `自動人流新增一位乘客，從一樓前往 ${displayFloor(a)}。`; if (k === 7) message = `乘客 #${c} 抵達 ${displayFloor(a)}，將停留 ${b} 個時間單位。`; if (k === 8) message = `乘客 #${b} 已從一樓離開大樓。`; if (k === 9) message = `已從 ${displayFloor(a)} 候梯隊列移除 ${b} 位乘客。`; if (k === 10) message = a ? `課堂示範預跑 ${a} 個時間單位，${fmt(b)} 位乘客已進入大樓。` : '已建立空大樓，模擬時間從 0 開始。'; if (k === 11) message = `${a < 3 ? ['01', '02', '03'][Math.max(0, a)] + ' 號電梯' : '電梯'}已返抵一樓，保留車內乘客與累計使用量。`; if (k === 12) message = `三台電梯召回完成（第 ${a} 次），目前樓內共 ${fmt(b)} 位乘客。`; events.push([`T+${fmt(lCall('get_event', i, 4))}`, message, k >= 2 && k <= 5 ? 'lift' : '']); }
+    const events = []; for (let i = 0; i < lCall('get_event_count'); i++) { const k = lCall('get_event', i, 0), a = lCall('get_event', i, 1), b = lCall('get_event', i, 2), c = lCall('get_event', i, 3); const car = `${a < 3 ? ['01', '02', '03'][Math.max(0, a)] + ' 號貓咪電梯' : '貓咪電梯'}`; let message = '貓咪大樓已更新。'; if (k === 1) message = `貓咪 ${c ? `#${c}` : ''} 在 ${displayFloor(a)} 呼叫，要前往 ${displayFloor(b)}。`; if (k === 2) message = `已派出 ${a + 1 < 10 ? '0' : ''}${a + 1} 號貓咪電梯服務 ${displayFloor(b)} 的${c > 0 ? '上行' : '下行'}呼叫。`; if (k === 3) message = `貓咪 #${b} 在 ${displayFloor(a)} 上車，電梯目前載有 ${c} 隻。`; if (k === 4) message = `${car}停靠 ${displayFloor(b)}，完成上下客。`; if (k === 5) message = `${car}抵達 ${displayFloor(b)}，車內有 ${c} 隻貓咪。`; if (k === 6) message = `一樓自動來了一隻貓咪，準備前往 ${displayFloor(a)}。`; if (k === 7) message = `貓咪 #${c} 抵達 ${displayFloor(a)}，要休息 ${b} 個時間單位。`; if (k === 8) message = `貓咪 #${b} 已從一樓回家。`; if (k === 9) message = `已從 ${displayFloor(a)} 候梯區請 ${b} 隻貓咪離開。`; if (k === 10) message = a ? `課堂示範預跑 ${a} 個時間單位，${fmt(b)} 隻貓咪已住進大樓。` : '貓咪大樓準備完成，模擬時間從 0 開始。'; if (k === 11) message = `${car}已返抵一樓，保留車內貓咪與累計使用量。`; if (k === 12) message = `三台貓咪電梯召回完成（第 ${a} 次），樓內共 ${fmt(b)} 隻貓咪。`; events.push([`T+${fmt(lCall('get_event', i, 4))}`, message, k >= 2 && k <= 5 ? 'lift' : '']); }
     showEvents('lift-events', events); $('lift-canvas').dataset.time = String(lCall('get_time'));
   }
 
   function paint() { if (!core) return; paintEcoStats(); paintLiftStats(); if (current === 'eco') { drawEco(); if ($('eco-chart').dataset.last !== `${eCall('get_hist_count')}-${eCall('get_time')}`) { drawChart(); $('eco-chart').dataset.last = `${eCall('get_hist_count')}-${eCall('get_time')}`; } } else drawBuilding(); }
-  function frame(now) { const delta = Math.min(100, now - lastFrame); lastFrame = now; if (core) { if (eCall('get_running')) { ecoAccumulator += delta * eCall('get_speed') / 460; let changed = false; while (ecoAccumulator >= 1) { eCall('step'); ecoAccumulator -= 1; changed = true; } if (changed) paintEcoStats(); } if (lCall('get_running')) { liftAccumulator += delta * lCall('get_speed') / 460; let changed = false; while (liftAccumulator >= 1) { lCall('step'); liftAccumulator -= 1; changed = true; } if (changed) paintLiftStats(); } } requestAnimationFrame(frame); }
+  function frame(now) { const delta = Math.min(100, now - lastFrame); lastFrame = now; if (core) { if (eCall('get_running')) { ecoAccumulator += delta * eCall('get_speed') / 460; let changed = false; while (ecoAccumulator >= 1) { eCall('step'); ecoAccumulator -= 1; changed = true; } if (changed) { drawEco(); paintEcoStats(); } } if (lCall('get_running')) { liftAccumulator += delta * lCall('get_speed') / 460; let changed = false; while (liftAccumulator >= 1) { lCall('step'); liftAccumulator -= 1; changed = true; } if (changed) { drawBuilding(); paintLiftStats(); } } } requestAnimationFrame(frame); }
 
   function openRules() { const lift = current === 'lift', dialog = $('rules-dialog'); $('rules-eyebrow').textContent = `FIELD STUDY / 0${lift ? 2 : 1}`; $('rules-title').textContent = lift ? '電梯調度規則' : '生態模擬規則'; $('rules-content').replaceChildren(); const blocks = lift ? [
     ['樓層與乘客', '大樓共 12 層，10、11、12 樓標示為 A、B、C。三台電梯各可搭載 10 人，全樓最多 150 人。課堂示範情境會照目前規則預跑 50 個時間單位。'],
@@ -154,8 +191,8 @@
   function ecoManualEvent(done, kind) { if (!done) return; safeEcoEvent(`手動加入 ${fmt(done)} 隻${kind}，模擬時間保持不變。`); }
   function safeEcoEvent(message) { const existing = eCall('get_events'); void existing; const host = $('eco-events'), li = document.createElement('li'), mark = document.createElement('span'), copy = document.createElement('span'), time = document.createElement('time'); li.className = 'manual-event'; mark.className = 'event-mark'; mark.textContent = '◆'; copy.textContent = message || '已更新棲地。'; time.textContent = `T+${fmt(eCall('get_time'))}`; li.append(mark, copy, time); if (host.firstElementChild?.classList.contains('event-empty')) host.replaceChildren(); host.prepend(li); while (host.children.length > 7) host.lastElementChild.remove(); }
   function updateDestChoices() { const origin = Number($('lift-origin').value); for (const option of $('lift-destination').options) { if (option.value !== 'random') option.disabled = Number(option.value) === origin; } if (Number($('lift-destination').value) === origin) $('lift-destination').value = 'random'; }
-  function addPassenger() { const origin = Number($('lift-origin').value), selection = $('lift-destination').value, id = lCall('add', origin, selection === 'random' ? 0 : Number(selection), selection === 'random' ? 1 : 0); if (!id) return; safeLiftManualEvent(`新增乘客 #${id}：從 ${safeFloor(origin)} 樓前往 ${selection === 'random' ? '隨機樓層' : `${safeFloor(Number(selection))} 樓`}。`); paint(); }
-  function safeLiftManualEvent(message) { const host = $('lift-events'), li = document.createElement('li'), mark = document.createElement('span'), copy = document.createElement('span'), time = document.createElement('time'); mark.className = 'event-mark event-mark-lift'; mark.textContent = '↗'; copy.textContent = message || '已新增電梯乘客。'; time.textContent = `T+${fmt(lCall('get_time'))}`; li.append(mark, copy, time); if (host.firstElementChild?.classList.contains('event-empty')) host.replaceChildren(); host.prepend(li); while (host.children.length > 8) host.lastElementChild.remove(); }
+  function addPassenger() { const origin = Number($('lift-origin').value), selection = $('lift-destination').value, id = lCall('add', origin, selection === 'random' ? 0 : Number(selection), selection === 'random' ? 1 : 0); if (!id) return; safeLiftManualEvent(`新貓咪 #${id} 報到：從 ${safeFloor(origin)} 樓前往 ${selection === 'random' ? '隨機樓層' : `${safeFloor(Number(selection))} 樓`}。`); paint(); }
+  function safeLiftManualEvent(message) { const host = $('lift-events'), li = document.createElement('li'), mark = document.createElement('span'), copy = document.createElement('span'), time = document.createElement('time'); mark.className = 'event-mark event-mark-lift'; mark.textContent = '↗'; copy.textContent = (message || '已新增貓咪乘客。').replaceAll('候梯乘客', '候梯貓咪').replaceAll('候梯隊列', '候梯區'); time.textContent = `T+${fmt(lCall('get_time'))}`; li.append(mark, copy, time); if (host.firstElementChild?.classList.contains('event-empty')) host.replaceChildren(); host.prepend(li); while (host.children.length > 8) host.lastElementChild.remove(); }
   function observeCanvas() { const ro = new ResizeObserver(() => { paint(); }); for (const canvas of document.querySelectorAll('canvas')) ro.observe(canvas); window.addEventListener('orientationchange', () => setTimeout(paint, 100)); }
 
   $('rules-dialog').addEventListener('click', (event) => { if (event.target === $('rules-dialog')) $('rules-dialog').close(); }); start();
