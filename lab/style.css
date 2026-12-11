@@ -5,10 +5,14 @@
 @media(max-width:520px){.map-tools{gap:6px}.placement-label{display:flex;align-items:center;gap:4px;color:#796b61;font-size:8px;white-space:nowrap}.placement-label select{width:auto;max-width:73px;padding:4px 6px;font-size:8px}.cat-passengers{font-size:14px;padding:7px 9px}}
 
 /* Higher contrast so the fish and cats remain visible over the habitat grid. */
-.habitat-card canvas{background:#e7f5e6;border-color:#a6d0b1}
-.building-card canvas{aspect-ratio:4/3;border-color:#9e6942;background:#5e3824;box-shadow:inset 0 0 0 2px #f1cf91,0 3px 12px #67422224}
+.habitat-card canvas{background:#e7f5e6;border-color:#bdd8bd}
+.building-card canvas{aspect-ratio:4/3;border-color:#b69269;background:#fbf4e5;box-shadow:inset 0 0 0 1px #f1dfc0}
 @media(max-width:520px){.building-card canvas{aspect-ratio:4/3}}
 @media(max-width:520px){.habitat-card canvas{aspect-ratio:80/39}}
+/* Calm UI: keep every card and mascot still while simulations are paused. */
+.brand-glyph,.note-mark,.learning-star,.project-tab.active .tab-no,.car-card,.cat-passengers,.fuzzy-avatar{animation:none!important;transform:none!important}
+.cat-passengers{background:#faf4eb;background-size:auto;box-shadow:inset 0 0 0 1px #ffffffa8,0 2px 0 #eadfea}
+.building-card canvas{touch-action:manipulation}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
 .car-card{overflow:hidden}.cat-passengers{margin:8px 0 3px;padding:8px 10px;border:1px solid #e8dcea;border-radius:12px;background:linear-gradient(100deg,#fff1f5,#f2f5ff);color:#655565;font-size:15px;line-height:1.5}.car-stats span{white-space:nowrap}
 .brand-glyph{display:inline-block;animation:fish-float 2.8s ease-in-out infinite}
