@@ -16,3 +16,12 @@
 @keyframes card-arrive{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
 @keyframes cat-breathe{0%,100%{background-position:0 0;transform:scale(1)}50%{background-position:100% 0;transform:scale(1.012)}}
 @media(prefers-reduced-motion:reduce){.brand-glyph,.note-mark,.learning-star,.project-tab.active .tab-no,.car-card,.cat-passengers{animation:none!important;transform:none!important}}
+.cat-passengers{display:flex;align-items:center;gap:10px;min-height:62px;background:linear-gradient(120deg,#fff7e9,#f4efff,#fff0f1);background-size:180% 100%;box-shadow:inset 0 0 0 1px #ffffffa8,0 3px 0 #eadfea}
+.cat-portraits{display:flex;align-items:center;min-width:36px}.fuzzy-avatar{display:block;width:38px;height:36px;margin-right:-10px;overflow:visible;filter:drop-shadow(0 2px 1px #59483a26)}
+.cat-passengers>span:last-child{font-weight:700;color:#655565;font-size:11px}
+.building-card canvas{background:linear-gradient(90deg,#f4f8ff 0 100%)}
+@media(max-width:520px){.cat-passengers{min-height:55px;gap:8px}.fuzzy-avatar{width:34px;height:32px;margin-right:-9px}.cat-passengers>span:last-child{font-size:10px}}
+
+.fuzzy-avatar{animation:fur-drift 2.8s ease-in-out infinite}.fuzzy-avatar:nth-child(2n){animation-delay:.27s}.fuzzy-avatar:nth-child(3n){animation-delay:.51s}
+@keyframes fur-drift{0%,100%{transform:translateY(1px) rotate(-2deg)}50%{transform:translateY(-2px) rotate(2deg)}}
+@media(prefers-reduced-motion:reduce){.fuzzy-avatar{animation:none!important}}
