@@ -157,6 +157,8 @@
       ctx.font = `700 ${Math.max(7, Math.min(11, h * .30))}px sans-serif`; ctx.textAlign = 'left';
       ctx.fillStyle = 'rgba(255,248,230,.91)'; ctx.beginPath(); ctx.roundRect(x, cy - h * .22, Math.min(stayW, r.width * .11), h * .44, h * .14); ctx.fill(); ctx.fillStyle = '#5b381f'; ctx.fillText(`休 ${rest}`, x + r.width * .009, cy);
       ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(255,248,230,.91)'; ctx.beginPath(); ctx.roundRect(waitX + waitW - r.width * .10, cy - h * .22, r.width * .10, h * .44, h * .14); ctx.fill(); ctx.fillStyle = '#63394c'; ctx.fillText(`等 ${waiting}`, waitX + waitW - r.width * .009, cy);
+      const catSize = Math.max(10, Math.min(20, h * .72)), visibleWaiters = Math.min(waiting, compact ? 1 : 2);
+      for (let j = 0; j < visibleWaiters; j++) drawFuzzyCat(ctx, waitX + waitW * .29 + j * catSize * .75, cy + h * .04, catSize, f * 5 + j + waiting, reducedMotion.matches ? 0 : .5 + .5 * Math.sin(motionTime / 850 + f + j));
       // 三條金色細軌標出中央井道，移動轎廂沿這些獨立軌道升降。
       ctx.fillStyle = 'rgba(90,51,25,.07)'; ctx.fillRect(shaftX, y, shaftW, h);
       ctx.strokeStyle = 'rgba(255,220,145,.9)'; ctx.lineWidth = Math.max(1, r.width / 320); ctx.beginPath(); ctx.moveTo(shaftX, y + h); ctx.lineTo(shaftX + shaftW, y + h); ctx.stroke();
