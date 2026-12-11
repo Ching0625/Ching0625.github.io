@@ -7,6 +7,9 @@
   let current = 'eco', core = null, lastFrame = performance.now(), lastCanvasAnimation = 0, ecoAccumulator = 0, liftAccumulator = 0, buildingNeedsPaint = false;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const liftVisual = [null, null, null];
+  const buildingArt = new Image();
+  buildingArt.src = './assets/cat-building.webp';
+  buildingArt.addEventListener('load', () => { if (current === 'lift') drawBuilding(); });
   const COLORS = { plant: '#24a99a', consumer: '#ef8cae', lifts: ['#56b89e', '#819de7', '#f1a45e'] };
   const CATS = ['🐱', '🐈', '🐈‍⬛', '😺', '😸', '😻', '😽', '🙀', '🐈‍⬛', '😹'];
   const CAT_COATS = [
@@ -79,26 +82,36 @@
     for (let i = 0; i < 1920; i++) {
       const type = eCall('get_cell', i); if (!type) continue;
       const x = (i % 80) * cellW, y = Math.floor(i / 80) * cellH, cx = x + cellW / 2, cy = y + cellH / 2;
-      ctx.fillStyle = type === 1 ? 'rgba(36,169,154,.12)' : 'rgba(239,140,174,.16)';
-      ctx.beginPath(); ctx.roundRect(x + .45, y + .35, Math.max(1, cellW - .9), Math.max(1, cellH - .7), Math.min(2.5, cellH * .2)); ctx.fill();
+      ctx.fillStyle = type === 1 ? 'rgba(24,171,151,.19)' : 'rgba(240,104,151,.20)';
+      ctx.beginPath(); ctx.roundRect(x + .2, y + .2, Math.max(1, cellW - .4), Math.max(1, cellH - .4), Math.min(3, cellH * .3)); ctx.fill();
       const phase = i * 2.399963 + motionTime / 1000 * (type === 1 ? 2.2 : 1.35);
       ctx.save(); ctx.translate(Math.sin(phase) * Math.min(1.25, cellW * .16), Math.cos(phase * 1.15) * Math.min(.9, cellH * .15));
       if (type === 2) { ctx.translate(cx, cy); ctx.rotate(Math.sin(phase) * .055); ctx.translate(-cx, -cy); }
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      if (Math.min(cellW, cellH) >= 7) {
-        const glyph = type === 1 ? (eCall('get_symbols') ? '🐟' : '🐠') : (eCall('get_symbols') ? '🐈' : '🐱');
-        ctx.font = `${Math.max(7, Math.min(15, cellH * .92, cellW * 1.08))}px "Segoe UI Emoji", "Apple Color Emoji", sans-serif`;
-        ctx.fillText(glyph, cx, cy + .25);
-      } else {
-        const scale = Math.max(3, Math.min(cellW, cellH) * .92), px = cx - scale / 2, py = cy - scale / 2;
-        ctx.fillStyle = type === 1 ? '#159e91' : '#e879a0';
-        ctx.beginPath();
-        if (type === 1) { ctx.ellipse(cx, cy, scale * .32, scale * .23, 0, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.moveTo(px + scale * .25, cy); ctx.lineTo(px, py + scale * .2); ctx.lineTo(px, py + scale * .8); ctx.closePath(); ctx.fill(); }
-        else { ctx.moveTo(px + scale * .12, py + scale * .35); ctx.lineTo(px + scale * .18, py); ctx.lineTo(px + scale * .42, py + scale * .22); ctx.lineTo(px + scale * .62, py + scale * .22); ctx.lineTo(px + scale * .84, py); ctx.lineTo(px + scale * .9, py + scale * .35); ctx.quadraticCurveTo(px + scale, py + scale * .8, cx, py + scale); ctx.quadraticCurveTo(px, py + scale * .82, px + scale * .12, py + scale * .35); ctx.fill(); }
-      }
+      const size = Math.max(3, Math.min(cellW, cellH) * .96);
+      if (eCall('get_symbols')) {
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `900 ${Math.max(6, size * 1.35)}px sans-serif`;
+        ctx.lineWidth = Math.max(.75, size * .12); ctx.strokeStyle = '#fff9ed'; ctx.lineJoin = 'round'; ctx.strokeText(type === 1 ? '魚' : '貓', cx, cy + .3); ctx.fillStyle = type === 1 ? '#087d72' : '#bd496f'; ctx.fillText(type === 1 ? '魚' : '貓', cx, cy + .3);
+      } else drawEcoCritter(ctx, cx, cy, size, type);
       ctx.restore();
     }
-      if (eCall('get_grid')) { ctx.beginPath(); ctx.strokeStyle = 'rgba(89, 151, 113, .17)'; ctx.lineWidth = .55; for (let c = 1; c < 80; c++) { const x = c * cellW; ctx.moveTo(x, 0); ctx.lineTo(x, bounds.height); } for (let r = 1; r < 24; r++) { const y = r * cellH; ctx.moveTo(0, y); ctx.lineTo(bounds.width, y); } ctx.stroke(); }
+      if (eCall('get_grid')) { ctx.beginPath(); ctx.strokeStyle = 'rgba(52, 119, 93, .31)'; ctx.lineWidth = .7; for (let c = 1; c < 80; c++) { const x = c * cellW; ctx.moveTo(x, 0); ctx.lineTo(x, bounds.height); } for (let r = 1; r < 24; r++) { const y = r * cellH; ctx.moveTo(0, y); ctx.lineTo(bounds.width, y); } ctx.stroke(); }
+  }
+
+  function drawEcoCritter(ctx, x, y, size, type) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(size / 20, size / 20);
+    ctx.lineWidth = 1.65; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = type === 1 ? '#075b57' : '#713143';
+    if (type === 1) {
+      ctx.fillStyle = '#39d3ba'; ctx.beginPath(); ctx.ellipse(-1, 0, 8, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#20ad9d'; ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(12, -5); ctx.lineTo(12, 5); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.15; ctx.beginPath(); ctx.arc(-2, 1, 4, -.85, .85); ctx.stroke();
+      ctx.fillStyle = '#123e43'; ctx.beginPath(); ctx.arc(-5, -2, 1.1, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.fillStyle = '#ff9dbb'; ctx.beginPath(); ctx.moveTo(-8, -3); ctx.lineTo(-7, -10); ctx.lineTo(-1, -6); ctx.lineTo(2, -6); ctx.lineTo(8, -10); ctx.lineTo(9, -2); ctx.quadraticCurveTo(11, 6, 0, 9); ctx.quadraticCurveTo(-11, 7, -8, -3); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffe0e8'; ctx.beginPath(); ctx.moveTo(-6, -7); ctx.lineTo(-6, -4); ctx.lineTo(-3, -5); ctx.closePath(); ctx.moveTo(6, -7); ctx.lineTo(3, -5); ctx.lineTo(7, -4); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#fff7ef'; for (const ex of [-4, 4]) { ctx.beginPath(); ctx.ellipse(ex, 0, 1.4, 2, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#3c2830'; ctx.beginPath(); ctx.ellipse(ex, .4, .75, 1.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#fff7ef'; }
+      ctx.fillStyle = '#8e4054'; ctx.beginPath(); ctx.moveTo(-1.3, 3); ctx.quadraticCurveTo(0, 1.8, 1.3, 3); ctx.quadraticCurveTo(0, 5, -1.3, 3); ctx.fill();
+    }
+    ctx.restore();
   }
 
   function drawChart() {
@@ -127,21 +140,34 @@
   }
 
   function positionCanvas(canvas, event) { const r = canvas.getBoundingClientRect(); return { x: (event.clientX - r.left) * (canvas.clientWidth / r.width), y: (event.clientY - r.top) * (canvas.clientHeight / r.height), w: canvas.clientWidth, h: canvas.clientHeight }; }
-  function buildingLayout(width) { const compact = width < 500, x = compact ? 53 : 73, gap = compact ? 6 : 12, remaining = Math.max(110, width - x - 10), stay = Math.max(55, Math.floor((remaining - gap * 2) * .29)), waiting = Math.max(55, Math.floor((remaining - gap * 2) * .36)), shaft = Math.max(58, remaining - stay - waiting - gap * 2), shaftX = x + stay + gap, waitX = shaftX + shaft + gap; return { compact, x, gap, stay, shaft, shaftX, waitX }; }
+  function buildingLayout(width, height) { const compact = width < 500, x = width * .065, stay = width * .245, shaftX = width * .335, shaft = width * .36, waitX = width * .715, wait = width * .255, top = height * .195, bottom = height * .025, floorH = (height - top - bottom) / 12; return { compact, x, stay, shaftX, shaft, waitX, wait, top, floorH }; }
   function drawBuilding(now = performance.now()) {
     const canvas = $('lift-canvas'); if (!canvas || !core) return; const r = canvas.getBoundingClientRect(); if (!r.width || !r.height) return; const dpr = Math.min(devicePixelRatio || 1, 2), pixelWidth = Math.round(r.width * dpr), pixelHeight = Math.round(r.height * dpr); if (canvas.width !== pixelWidth) canvas.width = pixelWidth; if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
     const motionTime = reducedMotion.matches ? 0 : now;
-    const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, r.width, r.height); ctx.fillStyle = '#f4f8ff'; ctx.fillRect(0, 0, r.width, r.height);
-    const { compact, x, gap, stay: stayW, shaft: shaftW, shaftX, waitX } = buildingLayout(r.width), top = 15, bottom = 13, h = (r.height - top - bottom) / 12, labelX = 25;
-    const stayWFit = Math.min(stayW, r.width - x - 12), actualShaftW = Math.max(36, waitX - shaftX), actualWaitW = Math.max(52, r.width - waitX - 9);
-    ctx.font = '10px ui-monospace, monospace'; ctx.textBaseline = 'middle';
-    for (let f = 12; f >= 1; f--) { const y = top + (12 - f) * h, cy = y + h * .5; ctx.fillStyle = '#736b76'; ctx.textAlign = 'right'; ctx.fillText(safeFloor(f), labelX, cy); ctx.strokeStyle = 'rgba(112,133,173,.22)'; ctx.beginPath(); ctx.moveTo(x - 6, y + h); ctx.lineTo(r.width - 7, y + h); ctx.stroke();
-      ctx.fillStyle = 'rgba(71,181,151,.16)'; ctx.fillRect(x, y + 3, stayWFit, Math.max(4, h - 6)); ctx.fillStyle = '#39927c'; ctx.textAlign = 'left'; const rest = lCall('get_floor_count', f, 1); ctx.fillText(compact ? `休息 ${rest}` : `休息區　${fmt(rest)}`, x + 3, cy);
-      // 獨立的電梯井位在休息區和候梯區之間，車廂從不繪製到休息區。
-      ctx.fillStyle = '#e7e9f4'; ctx.fillRect(shaftX, y + 1, actualShaftW, Math.max(6, h - 2));
-      ctx.fillStyle = 'rgba(233,139,174,.19)'; ctx.fillRect(waitX, y + 3, actualWaitW, Math.max(4, h - 6)); ctx.fillStyle = '#bc6685'; ctx.fillText(compact ? `候 ${lCall('get_floor_count', f, 0)}` : `候梯區　${fmt(lCall('get_floor_count', f, 0))}`, waitX + 3, cy);
-      ctx.save(); ctx.beginPath(); ctx.rect(shaftX + 1, top - 2, Math.max(1, actualShaftW - 2), h * 12 + 4); ctx.clip();
-      const liftGroupW = Math.min(compact ? 90 : 150, actualShaftW - 5), carSlot = liftGroupW / 3, carW = Math.max(18, carSlot - 3), liftH = Math.max(compact ? 18 : 22, Math.min(29, h - 4));
+    const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, r.width, r.height); ctx.fillStyle = '#f4ead8'; ctx.fillRect(0, 0, r.width, r.height);
+    const { compact, x, stay: stayW, shaft: shaftW, shaftX, waitX, wait: waitW, top, floorH: h } = buildingLayout(r.width, r.height), actualWaitW = waitW;
+    if (buildingArt.complete && buildingArt.naturalWidth) ctx.drawImage(buildingArt, 0, 0, r.width, r.height);
+    // 淡色樓層導引保留插畫細節，同時讓即時人數容易閱讀。
+    for (let f = 12; f >= 1; f--) { const y = top + (12 - f) * h, cy = y + h * .5;
+      ctx.fillStyle = 'rgba(255,249,229,.035)'; ctx.fillRect(r.width * .035, y, r.width * .93, h);
+      ctx.strokeStyle = 'rgba(71,39,21,.56)'; ctx.lineWidth = Math.max(.8, r.width / 750); ctx.beginPath(); ctx.moveTo(r.width * .035, y + h); ctx.lineTo(r.width * .965, y + h); ctx.stroke();
+      const badgeFont = Math.max(8, Math.min(13, h * .37)); ctx.font = `700 ${badgeFont}px sans-serif`; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+      const floorLabel = safeFloor(f); ctx.fillStyle = 'rgba(255,246,220,.94)'; ctx.beginPath(); ctx.roundRect(r.width * .012, cy - h * .26, Math.max(18, r.width * .04), h * .52, h * .16); ctx.fill(); ctx.fillStyle = '#4c2c19'; ctx.fillText(floorLabel, r.width * .032, cy);
+      const rest = lCall('get_floor_count', f, 1), waiting = lCall('get_floor_count', f, 0);
+      ctx.font = `700 ${Math.max(7, Math.min(11, h * .30))}px sans-serif`; ctx.textAlign = 'left';
+      ctx.fillStyle = 'rgba(255,248,230,.91)'; ctx.beginPath(); ctx.roundRect(x, cy - h * .22, Math.min(stayW, r.width * .11), h * .44, h * .14); ctx.fill(); ctx.fillStyle = '#5b381f'; ctx.fillText(`休 ${rest}`, x + r.width * .009, cy);
+      ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(255,248,230,.91)'; ctx.beginPath(); ctx.roundRect(waitX + waitW - r.width * .10, cy - h * .22, r.width * .10, h * .44, h * .14); ctx.fill(); ctx.fillStyle = '#63394c'; ctx.fillText(`等 ${waiting}`, waitX + waitW - r.width * .009, cy);
+      // 三條金色細軌標出中央井道，移動轎廂沿這些獨立軌道升降。
+      ctx.fillStyle = 'rgba(90,51,25,.07)'; ctx.fillRect(shaftX, y, shaftW, h);
+      ctx.strokeStyle = 'rgba(255,220,145,.9)'; ctx.lineWidth = Math.max(1, r.width / 320); ctx.beginPath(); ctx.moveTo(shaftX, y + h); ctx.lineTo(shaftX + shaftW, y + h); ctx.stroke();
+    }
+    // 參考插畫本身已標出三個區域與電梯編號，不再加遮擋插畫的標牌。
+    // 遮住插畫內固定位置的裝飾車廂，讓移動中的三台模擬車廂一眼可辨。
+    ctx.fillStyle = 'rgba(75,50,34,.48)'; ctx.fillRect(shaftX, top, shaftW, h * 12);
+    ctx.strokeStyle = 'rgba(255,220,145,.92)'; ctx.lineWidth = Math.max(2, r.width / 250); ctx.strokeRect(shaftX, top, shaftW, h * 12);
+    for (let lane = 1; lane < 3; lane++) { ctx.strokeStyle = 'rgba(241,205,144,.75)'; ctx.lineWidth = Math.max(1, r.width / 600); ctx.beginPath(); ctx.moveTo(shaftX + lane * shaftW / 3, top); ctx.lineTo(shaftX + lane * shaftW / 3, top + h * 12); ctx.stroke(); }
+    ctx.save(); ctx.beginPath(); ctx.rect(shaftX, top, shaftW, h * 12); ctx.clip();
+      const carSlot = shaftW / 3, carW = Math.min(carSlot * .78, r.width * .103), liftH = Math.max(15, Math.min(h * .90, r.width * .09));
       for (let li = 0; li < 3; li++) {
         const floor = lCall('get_position', li), stage = lCall('get_stage', li), dir = lCall('get_dir', li);
         let track = liftVisual[li];
@@ -149,23 +175,18 @@
         if (track.to !== floor) { track.from = track.to; track.to = floor; track.started = now; track.duration = stage === 1 && !reducedMotion.matches ? Math.min(560, 900 / lCall('get_speed')) : 0; }
         const t = track.duration ? Math.max(0, Math.min(1, (now - track.started) / track.duration)) : 1, eased = t * t * (3 - 2 * t);
         if (t >= 1) { track.from = track.to; track.duration = 0; }
-        const visualFloor = track.from + (track.to - track.from) * eased, by = top + (12 - visualFloor + .5) * h - liftH / 2, bx = shaftX + (actualShaftW - liftGroupW) / 2 + li * carSlot + (carSlot - carW) / 2, cx = bx + carW / 2;
-        // 轎廂外框和雙門直接畫在井道，不覆蓋休息區色塊。
-        ctx.fillStyle = '#fff'; ctx.strokeStyle = COLORS.lifts[li]; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(bx, by, carW, liftH, 5); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = COLORS.lifts[li]; ctx.globalAlpha = .42; ctx.fillRect(bx + 2, by + 3, Math.max(2, (carW - 4) / 2), liftH - 6); ctx.fillRect(bx + carW / 2, by + 3, Math.max(2, (carW - 4) / 2), liftH - 6); ctx.globalAlpha = 1;
-        const load = lCall('get_capacity', li), catSize = Math.max(13, Math.min(22, liftH - 2, carW - 3)), blink = reducedMotion.matches ? 0 : .5 + .5 * Math.sin(motionTime / 1000 * 4 + li * 1.8);
-        drawMascot(ctx, cx, by + liftH * .53, catSize, li * 2 + Math.min(load, 5), blink);
-        if (load > 1) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(bx + carW - 13, by + 1, 12, 10, 5); ctx.fill(); ctx.fillStyle = '#564953'; ctx.font = 'bold 7px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(`+${load - 1}`, bx + carW - 7, by + 6); }
+        const visualFloor = track.from + (track.to - track.from) * eased, by = top + (12 - visualFloor + .5) * h - liftH / 2, bx = shaftX + li * carSlot + (carSlot - carW) / 2, cx = bx + carW / 2;
+        const load = lCall('get_capacity', li), blink = reducedMotion.matches ? 0 : .5 + .5 * Math.sin(motionTime / 1000 * 4 + li * 1.8);
+        const elevatorColors = ['#df873d', '#529cc8', '#d5ad34'], body = elevatorColors[li];
+        ctx.save(); ctx.shadowColor = 'rgba(52,31,15,.44)'; ctx.shadowBlur = 7; ctx.shadowOffsetY = 3;
+        ctx.fillStyle = body; ctx.strokeStyle = '#fff0bd'; ctx.lineWidth = Math.max(1.2, carW * .055); ctx.beginPath(); ctx.roundRect(bx, by, carW, liftH, Math.max(4, carW * .13)); ctx.fill(); ctx.stroke(); ctx.shadowColor = 'transparent';
+        ctx.fillStyle = 'rgba(255,239,188,.35)'; ctx.beginPath(); ctx.roundRect(bx + carW * .10, by + liftH * .12, carW * .80, liftH * .76, Math.max(3, carW * .1)); ctx.fill();
+        const faceSize = Math.max(12, Math.min(carW * .80, liftH * .78)); drawFuzzyCat(ctx, cx, by + liftH * .49, faceSize, li * 2 + Math.min(load, 5), blink);
+        ctx.fillStyle = '#fff8e4'; ctx.font = `900 ${Math.max(7, Math.min(11, carW * .2))}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(`0${li + 1}`, cx, by + liftH * .87);
+        ctx.restore();
+        if (load > 0) { const badgeW = Math.min(carW * .62, 30); ctx.fillStyle = '#fff9e9'; ctx.beginPath(); ctx.roundRect(bx + carW - badgeW, by - 2, badgeW, 11, 6); ctx.fill(); ctx.fillStyle = '#4b321e'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`🐾${load}`, bx + carW - badgeW / 2, by + 3); }
       }
-      ctx.restore();
-      const waiting = lCall('get_floor_count', f, 0), catCount = Math.min(waiting, compact ? 2 : 3), catSize = Math.min(compact ? 13 : 18, Math.max(9, h - 3));
-      ctx.save(); ctx.beginPath(); ctx.rect(waitX, top - 2, actualWaitW, h * 12 + 4); ctx.clip();
-      for (let j = 0; j < catCount; j++) drawFuzzyCat(ctx, waitX + actualWaitW - 8 - j * (catSize * .64), cy, catSize, f * 3 + j + waiting, reducedMotion.matches ? 0 : .5 + .5 * Math.sin(motionTime / 800 + f + j));
-      if (waiting > catCount) { ctx.fillStyle = '#9f5976'; ctx.font = `${compact ? 7 : 9}px sans-serif`; ctx.textAlign = 'right'; ctx.fillText(`+${waiting - catCount}`, waitX + actualWaitW - 3 - catCount * (catSize * .64), cy); }
-      ctx.restore();
-    }
-    ctx.save(); ctx.beginPath(); ctx.rect(shaftX, top, actualShaftW, h * 12); ctx.clip(); ctx.strokeStyle = 'rgba(104,112,153,.48)'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(shaftX + 5, top); ctx.lineTo(shaftX + 5, top + h * 12); ctx.moveTo(shaftX + actualShaftW - 5, top); ctx.lineTo(shaftX + actualShaftW - 5, top + h * 12); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
-    ctx.fillStyle = '#67736c'; ctx.font = '8px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('休息區', x + stayWFit / 2, r.height - 10); ctx.fillText('電梯井', shaftX + actualShaftW / 2, r.height - 10); ctx.fillText('候梯區', waitX + actualWaitW / 2, r.height - 10);
+    ctx.restore();
     buildingNeedsPaint = liftVisual.some((track, i) => track && (track.duration > 0 || track.to !== lCall('get_position', i)));
   }
 
@@ -247,7 +268,7 @@
     $('eco-speed').addEventListener('input', (event) => { eCall('set_speed', Number(event.target.value)); put('eco-speed-value', `×${event.target.value}`); }); $('eco-grid').addEventListener('change', (e) => { eCall('set_grid', Number(e.target.checked)); drawEco(); }); $('eco-symbols').addEventListener('change', (e) => { eCall('set_symbols', Number(e.target.checked)); drawEco(); }); $('eco-add-p').addEventListener('click', () => { const done = eCall('add', 1, 20); ecoManualEvent(done, '生產者'); paint(); }); $('eco-add-c').addEventListener('click', () => { const done = eCall('add', 2, 10); ecoManualEvent(done, '消費者'); paint(); });
     $('eco-canvas').addEventListener('pointermove', (event) => { const p = positionCanvas(event.currentTarget, event), col = Math.max(0, Math.min(79, Math.floor(p.x / (p.w / 80)))), row = Math.max(0, Math.min(23, Math.floor(p.y / (p.h / 24)))), i = row * 80 + col, type = eCall('get_cell', i), tooltip = $('canvas-tooltip') || createTooltip(); if (!type) { tooltip.hidden = true; return; } const age = eCall('get_age', i), detail = type === 1 ? `生產者・生命 ${age} 步・繁殖計時 ${eCall('get_breed', i)} / 4` : `消費者・生命 ${age} 步・飢餓計時 ${eCall('get_hunger', i)} / 4`; tooltip.textContent = `第 ${row + 1} 列・第 ${col + 1} 欄　${detail}`; tooltip.hidden = false; const wrap = event.currentTarget.parentElement, wr = wrap.getBoundingClientRect(); tooltip.style.left = `${Math.min(p.x + 8, wr.width - tooltip.offsetWidth - 4)}px`; tooltip.style.top = `${Math.max(4, p.y - 36)}px`; }); $('eco-canvas').addEventListener('pointerleave', () => { const tip = $('canvas-tooltip'); if (tip) tip.hidden = true; }); $('eco-canvas').addEventListener('click', (event) => { const p = positionCanvas(event.currentTarget, event), i = Math.floor(p.y / (p.h / 24)) * 80 + Math.floor(p.x / (p.w / 80)); if (eCall('click', i, Number($('eco-place-kind').value))) { paint(); } });
     $('lift-scenario').addEventListener('change', (event) => { lCall('reset', event.target.value === 'class' ? 1 : 0); paint(); }); $('lift-reset').addEventListener('click', () => { lCall('reset', $('lift-scenario').value === 'class' ? 1 : 0); paint(); }); $('lift-play').addEventListener('click', () => { lCall('toggle'); paintLiftStats(); }); $('lift-step').addEventListener('click', () => { if (!lCall('get_running')) { lCall('step'); paint(); } }); $('lift-speed').addEventListener('input', (event) => { lCall('set_speed', Number(event.target.value)); put('lift-speed-value', `×${event.target.value}`); }); $('lift-auto').addEventListener('change', (event) => { lCall('set_auto', Number(event.target.checked)); });
-    $('lift-origin').addEventListener('change', () => updateDestChoices()); $('lift-add').addEventListener('click', addPassenger); $('lift-remove').addEventListener('click', () => { if (lCall('remove')) { safeLiftManualEvent('已移除一位候梯乘客。'); paint(); } }); $('lift-recall').addEventListener('click', () => { lCall('recall'); paint(); }); $('lift-canvas').addEventListener('click', (event) => { const p = positionCanvas(event.currentTarget, event), row = Math.max(0, Math.min(11, Math.floor((p.y - 15) / ((p.h - 28) / 12)))), floor = 12 - row, { waitX } = buildingLayout(p.w); if (p.x >= waitX) { $('lift-origin').value = String(floor); updateDestChoices(); $('lift-destination').value = 'random'; const id = lCall('add', floor, 0, 1); if (id) { safeLiftManualEvent(`點選候梯區：新增一位貓咪，從 ${safeFloor(floor)} 樓前往隨機樓層。`); paint(); } } });
+    $('lift-origin').addEventListener('change', () => updateDestChoices()); $('lift-add').addEventListener('click', addPassenger); $('lift-remove').addEventListener('click', () => { if (lCall('remove')) { safeLiftManualEvent('已移除一位候梯乘客。'); paint(); } }); $('lift-recall').addEventListener('click', () => { lCall('recall'); paint(); }); $('lift-canvas').addEventListener('click', (event) => { const p = positionCanvas(event.currentTarget, event), layout = buildingLayout(p.w, p.h), row = Math.max(0, Math.min(11, Math.floor((p.y - layout.top) / layout.floorH))), floor = 12 - row; if (p.x >= layout.waitX && p.x <= layout.waitX + layout.wait) { $('lift-origin').value = String(floor); updateDestChoices(); $('lift-destination').value = 'random'; const id = lCall('add', floor, 0, 1); if (id) { safeLiftManualEvent(`點選候梯區：新增一位貓咪，從 ${safeFloor(floor)} 樓前往隨機樓層。`); paint(); } } });
     window.addEventListener('keydown', (event) => { if (event.altKey || event.ctrlKey || event.metaKey || event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement || event.target instanceof HTMLTextAreaElement || $('rules-dialog').open) return; if (event.code === 'Space') { event.preventDefault(); const id = current === 'eco' ? 'eco-play' : 'lift-play'; if (!$(id).disabled) $(id).click(); } else if (event.key === 'ArrowRight') { event.preventDefault(); $(current === 'eco' ? 'eco-step' : 'lift-step').click(); } else if (current === 'lift' && /^[1-9ABC]$/.test(event.key.toUpperCase())) { const v = event.key.toUpperCase(), f = v === 'A' ? 10 : v === 'B' ? 11 : v === 'C' ? 12 : Number(v); $('lift-origin').value = String(f); updateDestChoices(); $('lift-destination').value = 'random'; addPassenger(); } else if (current === 'lift' && event.key.toLowerCase() === 'r') $('lift-recall').click(); else if (current === 'lift' && event.key === '-') $('lift-remove').click(); });
   }
 
