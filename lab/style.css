@@ -68,3 +68,25 @@ body.lift-view .fleet-latest{margin-top:4px}
 @media(max-width:600px){body.lift-view .topbar{height:48px}body.lift-view .intro h1{font-size:21px}body.lift-view .dashboard-building{min-height:390px}body.lift-view .dashboard-grid{gap:8px}body.lift-view .dashboard-controls,body.lift-view .dashboard-fleet{padding:10px}}
 @media(max-width:1000px){body.lift-view .lift-dashboard{height:auto;min-height:0;grid-template-rows:auto auto auto}.dashboard-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.dashboard-grid{grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-template-areas:"building building" "controls fleet"}.dashboard-building{grid-area:building;min-height:420px}.dashboard-controls{grid-area:controls}.dashboard-fleet{grid-area:fleet}}
 @media(max-width:600px){body.lift-view .dashboard-grid{grid-template-columns:1fr;grid-template-areas:"building" "controls" "fleet"}.dashboard-building{min-height:390px}.fleet-status{display:grid;grid-template-columns:1fr 1fr}}
+
+/* Picture-book embellishments: small, quiet sketches keep the KPI row easy to scan. */
+.dash-kpi{position:relative;overflow:hidden;padding-right:5px;padding-left:8px;gap:3px}
+.dash-kpi small{flex:1;min-width:0;font-size:clamp(7px,.68vw,10px)}
+.dash-kpi b{position:relative;z-index:1;font-size:clamp(12px,1.1vw,16px)}
+.kpi-cat{width:clamp(21px,2.25vw,32px);height:clamp(22px,2.2vw,31px);flex:none;filter:drop-shadow(0 1px 1px #77583a22)}
+.dashboard-section-title{position:relative;min-height:28px;padding-right:37px}
+.invite-button{position:relative;padding-right:43px!important}
+.invite-cat{position:absolute;width:37px;height:37px;right:4px;bottom:-4px;filter:drop-shadow(0 2px 1px #59412b35)}
+.fleet-cat{position:absolute;z-index:2;pointer-events:none;filter:drop-shadow(0 2px 2px #59412b30)}
+.fleet-cat-top{width:46px;height:40px;right:-4px;top:-5px}
+.fleet-cat-bottom{width:59px;height:29px;right:4px;bottom:2px}
+.fleet-latest{position:relative;margin-bottom:21px!important}
+.dashboard-fleet{position:relative}
+.transport-speed{position:relative;min-width:126px;padding-right:5px}
+.lift-slider{appearance:none;-webkit-appearance:none;height:19px;background:transparent;cursor:grab}
+.lift-slider::-webkit-slider-runnable-track{height:5px;border-radius:9px;background:linear-gradient(90deg,#dc9667,#efc99a)}
+.lift-slider::-moz-range-track{height:5px;border-radius:9px;background:linear-gradient(90deg,#dc9667,#efc99a)}
+.lift-slider::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:37px;height:25px;margin-top:-10px;border:0;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 30'%3E%3Cellipse cx='24' cy='26' rx='19' ry='2.5' fill='%235d413126'/%3E%3Cpath d='M7 21q-2-5 3-10L8 5q0-3 3-1l7 4q6-3 12 0l7-4q3-2 4 1l-2 7q6 5 3 11-5 7-16 2-11 4-19-3Z' fill='%23efa95f' stroke='%23744f38' stroke-width='2'/%3E%3Cpath d='M16 16q2 3 4 0m7 0q2 3 4 0m-7 4 2 2 2-2m-2 2q-3 3-5 1m5-1q3 3 5 1' fill='none' stroke='%234c372c' stroke-width='1.4' stroke-linecap='round'/%3E%3Cpath d='M8 22q-5 4-6 1m39-3q5 4 6 0' fill='none' stroke='%23a86e48' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 2px 1px #5c3f2b44);position:relative}
+.lift-slider::-moz-range-thumb{width:37px;height:25px;border:0;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 30'%3E%3Cellipse cx='24' cy='26' rx='19' ry='2.5' fill='%235d413126'/%3E%3Cpath d='M7 21q-2-5 3-10L8 5q0-3 3-1l7 4q6-3 12 0l7-4q3-2 4 1l-2 7q6 5 3 11-5 7-16 2-11 4-19-3Z' fill='%23efa95f' stroke='%23744f38' stroke-width='2'/%3E%3Cpath d='M16 16q2 3 4 0m7 0q2 3 4 0m-7 4 2 2 2-2m-2 2q-3 3-5 1m5-1q3 3 5 1' fill='none' stroke='%234c372c' stroke-width='1.4' stroke-linecap='round'/%3E%3Cpath d='M8 22q-5 4-6 1m39-3q5 4 6 0' fill='none' stroke='%23a86e48' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 2px 1px #5c3f2b44}
+.lift-slider:focus-visible{outline:2px solid #c47a43;outline-offset:3px;border-radius:10px}
+@media(max-width:600px){.dash-kpi{grid-template-columns:1fr auto;align-items:center}.dash-kpi small{grid-column:1;grid-row:1}.dash-kpi .kpi-cat{grid-column:2;grid-row:1 / span 2;width:25px;height:25px}.dash-kpi b{grid-column:1;grid-row:2}.fleet-cat-top{width:38px;height:34px}.fleet-cat-bottom{width:49px;height:24px}}
