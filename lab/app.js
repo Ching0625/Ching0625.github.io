@@ -15,7 +15,7 @@
     if (current === 'lift' && core) { drawBuildingArt(); drawBuilding(); }
   });
   function catCoatById(id){const palette=[{fur:'#efaa57',patch:'#b86732',iris:'#85a54a'},{fur:'#f6eee1',patch:'#d18b56',iris:'#a6a945'},{fur:'#373437',patch:'#141418',iris:'#c8ad58'},{fur:'#fffaf0',patch:'#d6d0c4',iris:'#a6a945'},{fur:'#eee9df',patch:'#222126',iris:'#a2a94c'},{fur:'#c9a078',patch:'#75513a',iris:'#a4a849'}];return palette[Math.abs(Number(id)||0)%palette.length];}
-  const COLORS = { plant: '#24a99a', consumer: '#ef8cae', lifts: ['#56b89e', '#819de7', '#f1a45e'] };
+  const COLORS = { plant: '#24a99a', consumer: '#ef8cae', lifts: ['#ef8547', '#45a8e2', '#f3c51f'] };
   const CATS = ['🐱', '🐈', '🐈‍⬛', '😺', '😸', '😻', '😽', '🙀', '🐈‍⬛', '😹'];
   const CAT_COATS = [
     { fur: '#f0b77a', patch: '#493a36', iris: '#8aab46', blaze: false },
@@ -149,17 +149,13 @@
       const wash=ctx.createLinearGradient(w*.03,topEdge,w*.68,topEdge+height);wash.addColorStop(0,pair[0]);wash.addColorStop(1,pair[1]);ctx.save();ctx.globalAlpha=opacity;ctx.fillStyle=wash;ctx.fillRect(w*.03,topEdge,w*.65,height);ctx.restore();
       if(floor>=10){ctx.save();ctx.globalAlpha=.38;ctx.fillStyle='#fffdf8';for(let star=0;star<4;star++){const sx=w*(.11+star*.17+(floor%2)*.035),sy=topEdge+height*(.27+(star%2)*.42);ctx.beginPath();ctx.arc(sx,sy,Math.max(1,w*.0018),0,Math.PI*2);ctx.fill();}ctx.restore();}
     }
-    // Local paint touch-ups cover the original tiny room cats and stray pseudo-text,
-    // leaving the illustrated furniture, window and room colors around them untouched.
-    const printMarks={12:[.46],11:[.19],10:[.19],9:[.39,.46,.56],8:[.43,.5,.61],7:[.19,.28],6:[.19,.47,.57],5:[.2,.4,.55,.63],4:[.2,.49,.6],3:[.2,.5,.6],2:[.39,.56,.64],1:[.18,.29,.68]};
-    for(const[floor,marks]of Object.entries(printMarks)){const floorNumber=Number(floor),y=floorYAt(b,floorNumber);for(const px of marks)repairRoomPatch(ctx,w,px,y+fh*.11,floorNumber,w*.038,fh*.58);}
-    // The source illustration has pre-printed zero counts. Mask only those tiny
-    // text spots; live counts below are drawn only when their value is non-zero.
-    for(let floor=1;floor<=12;floor++){const y=floorYAt(b,floor);for(const px of [.195,.51])repairRoomPatch(ctx,w,px,y-fh*.25,floor,w*.021,fh*.13,.82);}
+    // A small wooden lobby mat naturally covers the source illustration's oversized
+    // 1F cat without leaving the stark white repair blocks from the earlier masks.
+    {const y=floorYAt(b,1),x=w*.065,matW=w*.245,matH=fh*.98,matY=y-fh*.61;ctx.save();ctx.fillStyle='#bd795d';ctx.strokeStyle='#895744';ctx.lineWidth=Math.max(1,w*.001);ctx.beginPath();ctx.roundRect(x,matY,matW,matH,matH*.15);ctx.fill();ctx.stroke();ctx.strokeStyle='rgba(255,228,196,.68)';ctx.lineWidth=Math.max(.7,w*.0007);ctx.beginPath();ctx.roundRect(x+matW*.055,matY+matH*.1,matW*.89,matH*.8,matH*.12);ctx.stroke();ctx.restore();}
     // Preserve the supplied room illustration; replace only its printed elevator cars.
     const shaftLeft=w*.69,shaftRight=w*.976,top=h*.025,bottom=h*.977,laneW=(shaftRight-shaftLeft)/3;
-    const shaft=ctx.createLinearGradient(shaftLeft,0,shaftRight,0);shaft.addColorStop(0,'rgba(238,220,187,.98)');shaft.addColorStop(.08,'rgba(249,239,215,.96)');shaft.addColorStop(.92,'rgba(247,235,208,.96)');shaft.addColorStop(1,'rgba(220,187,143,.98)');ctx.fillStyle=shaft;ctx.fillRect(shaftLeft,top,shaftRight-shaftLeft,bottom-top);
-    for(let lane=0;lane<3;lane++){const x=shaftLeft+lane*laneW;ctx.fillStyle=colors[lane]+'20';ctx.fillRect(x+laneW*.055,top,laneW*.89,bottom-top);ctx.strokeStyle='rgba(114,91,66,.52)';ctx.lineWidth=Math.max(1,w*.0013);ctx.beginPath();ctx.moveTo(x+laneW*.19,top);ctx.lineTo(x+laneW*.19,bottom);ctx.moveTo(x+laneW*.81,top);ctx.lineTo(x+laneW*.81,bottom);ctx.stroke();ctx.strokeStyle=colors[lane];ctx.globalAlpha=.4;ctx.lineWidth=Math.max(1.3,w*.0018);ctx.strokeRect(x+laneW*.055,top,laneW*.89,bottom-top);ctx.globalAlpha=1;
+    const shaft=ctx.createLinearGradient(shaftLeft,0,shaftRight,0);shaft.addColorStop(0,'#8c6548');shaft.addColorStop(.055,'#f3e4c9');shaft.addColorStop(.95,'#efe0c2');shaft.addColorStop(1,'#8b6243');ctx.fillStyle=shaft;ctx.fillRect(shaftLeft,top,shaftRight-shaftLeft,bottom-top);
+    for(let lane=0;lane<3;lane++){const x=shaftLeft+lane*laneW;const railFill=['#efad78','#8bc7e8','#f3d965'][lane];ctx.fillStyle=railFill;ctx.globalAlpha=.82;ctx.fillRect(x+laneW*.055,top,laneW*.89,bottom-top);ctx.globalAlpha=1;ctx.fillStyle='rgba(255,255,255,.26)';ctx.fillRect(x+laneW*.09,top,laneW*.82,bottom-top);ctx.strokeStyle='#76543a';ctx.lineWidth=Math.max(1.2,w*.0015);ctx.beginPath();ctx.moveTo(x+laneW*.16,top);ctx.lineTo(x+laneW*.16,bottom);ctx.moveTo(x+laneW*.84,top);ctx.lineTo(x+laneW*.84,bottom);ctx.stroke();ctx.strokeStyle=colors[lane];ctx.globalAlpha=.85;ctx.lineWidth=Math.max(1.5,w*.002);ctx.strokeRect(x+laneW*.055,top,laneW*.89,bottom-top);ctx.globalAlpha=1;
       for(let floor=1;floor<=12;floor++){const y=floorYAt(b,floor);ctx.fillStyle=colors[lane];ctx.globalAlpha=.62;ctx.beginPath();ctx.arc(x+laneW*.9,y,Math.max(1.5,fh*.055),0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}}
     // Fine ceiling bounce and a warm landing halo, painted behind the moving cabins.
     for(let floor=1;floor<=12;floor++){const y=floorYAt(b,floor),edge=y+fh*.43;const light=ctx.createLinearGradient(0,edge-3,0,edge+4);light.addColorStop(0,'rgba(255,255,245,.28)');light.addColorStop(1,'rgba(111,75,45,0)');ctx.fillStyle=light;ctx.fillRect(w*.025,edge-3,w*.66,6);}
@@ -172,14 +168,14 @@
     for(let floor=1;floor<=12;floor++){const y=floorYAt(b,floor),x=w*.029,rx=w*.018,ry=fh*.28;ctx.fillStyle=['#ed9c91','#e6ad62','#9cafbd','#e1b7c5','#d9a16d','#97b1bd','#d5b477','#e9946d','#b9a28d','#dc896e','#91a87f','#df9868'][floor-1];ctx.strokeStyle='rgba(106,75,54,.72)';ctx.lineWidth=1.1;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#fff7e7';ctx.fillText(safeFloor(floor),x,y+.4);}
   }
   function drawCar(ctx,x,y,lane,floor,direction,target,now,laneW,floorH,visualFloor=floor){
-    const accent=['#e99558','#77a9d2','#e2bc54'][lane],capacity=lCall('get_capacity',lane),width=Math.min(laneW*.94,116),height=Math.min(floorH*.74,52),top=y-height*.5,left=x-width*.5,sprite=liftCabins[lane];
+    const accent=['#e99558','#77a9d2','#e2bc54'][lane],capacity=lCall('get_capacity',lane),width=Math.min(laneW*.985,132),height=Math.min(floorH*.88,64),top=y-height*.5,left=x-width*.5,sprite=liftCabins[lane];
     ctx.save();ctx.shadowColor='rgba(67,48,32,.16)';ctx.shadowBlur=5;ctx.shadowOffsetY=2;
     if(sprite.complete&&sprite.naturalWidth)ctx.drawImage(sprite,left,top,width,height);
-    else{ctx.fillStyle='#e9f6f3';ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(left,top,width,height,Math.min(12,height*.24));ctx.fill();ctx.stroke();}
+    else{ctx.fillStyle=accent;ctx.strokeStyle='#68452f';ctx.lineWidth=2.4;ctx.beginPath();ctx.roundRect(left,top,width,height,Math.min(12,height*.24));ctx.fill();ctx.stroke();ctx.fillStyle='#f8f1d9';ctx.beginPath();ctx.roundRect(left+width*.08,top+height*.16,width*.84,height*.66,Math.min(8,height*.2));ctx.fill();}
     ctx.restore();
     const colGap=(width-20)/5,rowGap=height*.22,catSize=Math.max(6,Math.min(10,colGap*.68,height*.24));
     for(let seat=0;seat<10;seat++){const row=Math.floor(seat/5),col=seat%5,px=left+10+colGap*(col+.5),py=top+height*(.43+row*.22);ctx.fillStyle='rgba(255,251,236,.34)';ctx.beginPath();ctx.roundRect(px-colGap*.43,py-rowGap*.45,colGap*.86,rowGap*.9,2);ctx.fill();if(seat<capacity){drawMochiCat(ctx,px,py-catSize*.08,catSize,lCall('get_car_id',lane,seat),false);ctx.fillStyle='#fffaf0';ctx.beginPath();ctx.roundRect(px-3,py+catSize*.34,6,4.5,2);ctx.fill();ctx.fillStyle='#574633';ctx.font='700 3.7px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(safeFloor(lCall('get_car_dest',lane,seat)),px,py+catSize*.56);}}
-    const stage=lCall('get_stage',lane),status=stage===0?'待命':stage===1?(direction>0?'▲':'▼')+' 行駛中':stage===2?'停靠中':'召回中',labelY=y+height*.5+Math.max(3,floorH*.08),text=safeFloor(floor)+'F '+(direction>0?'▲':direction<0?'▼':'·')+' '+status;
+    const stage=lCall('get_stage',lane),status=stage===0?'待命':stage===1?'行駛中':stage===2?'停靠中':'召回中',labelY=y+height*.5+Math.max(3,floorH*.08),text=safeFloor(floor)+'F '+(direction>0?'▲':direction<0?'▼':'·')+' '+status;
     ctx.save();ctx.font='700 '+Math.max(5.2,Math.min(7,laneW*.15))+'px sans-serif';const tagW=Math.min(laneW*.99,ctx.measureText(text).width+8),tagH=Math.max(8,floorH*.22);ctx.shadowColor='rgba(66,44,29,.25)';ctx.shadowBlur=3;ctx.shadowOffsetY=1;ctx.fillStyle='#68452f';ctx.strokeStyle='#d0a267';ctx.lineWidth=.8;ctx.beginPath();ctx.roundRect(x-tagW/2,labelY-tagH/2,tagW,tagH,3);ctx.fill();ctx.stroke();ctx.shadowColor='transparent';ctx.fillStyle='#fff1d2';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,x,labelY,tagW-4);ctx.restore();
   }
   function drawQueuePill(ctx,x,y,label,color){ctx.save();ctx.font='600 6px sans-serif';const width=Math.max(18,ctx.measureText(label).width+7),height=9;ctx.globalAlpha=.94;ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x-width/2,y-height/2,width,height,4.5);ctx.fill();ctx.fillStyle='#554536';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,x,y+.2);ctx.restore();}
@@ -204,6 +200,13 @@
     drawFuzzyCat(ctx, x, y, size, coatIndex, blink);
   }
 
+  function rescueCar(index) {
+    if (!lCall('rescue', index)) return;
+    liftVisual[index] = null;
+    safeLiftManualEvent(`⚡ ${['E1 橘號', 'E2 藍號', 'E3 黃號'][index]}電梯已解除停靠等待並重新派車。`);
+    paint();
+  }
+
   function makeCars() {
     const host = $('lift-cars'), titles = ['01 橘', '02 藍', '03 黃'], stages = ['待命', '行駛中', '停靠中', '召回中'];
     if (host.children.length !== 3) {
@@ -213,7 +216,7 @@
         const head = document.createElement('div'); head.className = 'fleet-head'; const title = document.createElement('strong'); title.textContent = `🛗 ${titles[i]} 號電梯`; const floor = document.createElement('span'); floor.className = 'fleet-floor'; head.append(title, floor);
         const progress = document.createElement('div'); progress.className = 'fleet-progress'; const fill = document.createElement('i'); fill.style.setProperty('--lift-color', COLORS.lifts[i]); progress.append(fill);
         const meta = document.createElement('div'); meta.className = 'fleet-meta'; const load = document.createElement('span'); const used = document.createElement('span'); meta.append(load, used);
-        const detail = document.createElement('div'); detail.className = 'fleet-dest'; card.append(head, progress, meta, detail); host.append(card);
+         const detail = document.createElement('div'); detail.className = 'fleet-dest'; const rescue = document.createElement('button'); rescue.className = 'button fleet-rescue'; rescue.type = 'button'; rescue.textContent = '⚡ 解除卡住'; rescue.setAttribute('aria-label', `E${i + 1} 解除卡住並重新派車`); rescue.addEventListener('click', () => rescueCar(i)); card.append(head, progress, meta, detail, rescue); host.append(card);
       }
     }
     for (let i = 0; i < 3; i++) {
@@ -243,13 +246,14 @@
       if (kind === 3) message = `貓咪 #${b} 在 ${displayFloor(a)} 上車，電梯目前載有 ${c} 隻。`;
       if (kind === 4) message = `${['01', '02', '03'][a] || '貓咪'} 號電梯停靠 ${displayFloor(b)}，上車 ${Math.floor(c / 100)} 隻、下車 ${c % 100} 隻。`;
       if (kind === 5) message = `${['01', '02', '03'][a] || '貓咪'} 號電梯抵達 ${displayFloor(b)}，車內有 ${c} 隻貓咪。`;
-      if (kind === 6) message = `一樓自動來了一隻貓咪 #${b}，準備前往 ${displayFloor(a)}。`;
+      if (kind === 6) message = `一樓新來一隻貓咪 #${b}，準備前往 ${displayFloor(a)}。`;
       if (kind === 7) message = `貓咪 #${b} 抵達 ${displayFloor(a)}，將休息 ${c} 個時間單位。`;
       if (kind === 8) message = `貓咪 #${b} 已從 ${displayFloor(a)} 回家。`;
       if (kind === 9) message = `已從 ${displayFloor(a)} 候梯區請 ${b} 隻貓咪離開。`;
       if (kind === 10) message = a ? `課堂示範預跑 ${a} 個時間單位，${fmt(b)} 隻貓咪已住進大樓。` : '貓咪大樓準備完成，模擬時間從 0 開始。';
       if (kind === 11) message = '貓咪電梯已依召回要求返回一樓，保留乘客和累計用量。';
       if (kind === 12) message = `三台貓咪電梯召回完成（第 ${a} 次），樓內共 ${fmt(b)} 隻貓咪。`;
+      if (kind === 13) message = `⚡ ${['01 橘號', '02 藍號', '03 黃號'][a] || '指定'}電梯已解除停靠等待並重新派車。`;
       const time = Math.max(0, lCall('get_event', i, 4));
       events.push([`T+${fmt(time)}`, message || '貓咪大樓狀態已更新。', kind >= 2 && kind <= 5 ? 'lift' : '']);
     }
@@ -266,7 +270,7 @@
     ['樓層與乘客', '大樓共 12 層，10、11、12 樓標示為 A、B、C。三台電梯各可搭載 10 人，全樓最多 150 人。課堂示範情境會照目前規則預跑 50 個時間單位。'],
     ['上下客與停靠', '電梯到站先讓已到達目的樓層的貓咪下車，再接同方向的候梯貓咪。上行只接目的樓層較高的貓咪，下行只接目的樓層較低的貓咪；方向不合者繼續等候。上下客後停留 max(2, ceil((上車＋下車數) × 0.7)) 個時間單位。'],
     ['移動與派車', '每兩個時間單位移動一層。載客電梯依照車內乘客目的地方向行駛，只接順路且方向相同的乘客；空電梯可以依派車結果改變方向。一樓呼叫優先派給累計使用量較低且可服務的電梯，其他樓層選最近的電梯；條件相同時選編號較小的。每移動一層，使用量增加車內人數＋3。召回不清除使用量或車內乘客。'],
-    ['旅程與人流', '抵達目的樓層後停留 20–100 個時間單位。停留結束後，80% 機率回一樓離開，20% 機率前往其他樓層。自動人流開啟時，每個模擬時間單位從一樓隨機新增 0–2 隻貓咪。平均等候按每次上車計；離場平均按完成旅程的離場貓咪計。']
+    ['旅程與人流', '抵達目的樓層後停留 20–100 個時間單位。停留結束後，80% 機率回一樓離開，20% 機率前往其他樓層。模擬運行期間，一樓每個時間單位隨機新增 0–2 隻貓咪。平均等候按每次上車計；離場平均按完成旅程的離場貓咪計。']
   ] : [
     ['棲地和輪次', '世界為 24 列、80 欄，四周邊界不連通；每格只能有一隻生物。每一輪先固定記錄當時的生產者與消費者，再先處理生產者、後處理消費者。本輪新個體從下一輪開始活動。'],
     ['生產者', '每輪隨機移動到周圍八格中的一個空格，無空格時留在原位。每經過四個時間單位嘗試在相鄰空格繁殖；每次嘗試都會重設繁殖計時，沒有空格就不繁殖。'],
@@ -281,7 +285,7 @@
       if (typeof core.eco_reset !== 'function' || typeof core.lift_reset !== 'function' || typeof core.memory === 'undefined') throw new Error('C++ 核心沒有匯出必要的介面');
       window.__labCore = core;
       $('runtime-label').textContent = 'C++ 核心運作中'; $('runtime-label').previousElementSibling.classList.add('healthy'); $('runtime-label').parentElement.classList.add('runtime-ok');
-      eCall('reset', 400, 140, 20261210); lCall('reset', $('lift-scenario').value === 'class' ? 1 : 0); syncScenarioFields(); populateFloorChoices(); bindControls(); $('lift-auto').checked = Boolean(lCall('get_auto')); paint(); requestAnimationFrame(frame); observeCanvas();
+      eCall('reset', 400, 140, 20261210); lCall('reset', $('lift-scenario').value === 'class' ? 1 : 0); syncScenarioFields(); populateFloorChoices(); bindControls(); paint(); requestAnimationFrame(frame); observeCanvas();
     } catch (error) {
       $('runtime-label').textContent = error instanceof Error ? error.message : 'C++ 核心載入失敗'; $('runtime-label').parentElement.classList.add('runtime-error'); console.error('WebAssembly startup error:', error);
       $('eco-play').disabled = true; $('lift-play').disabled = true;
@@ -298,7 +302,7 @@
     $('eco-play').addEventListener('click', () => { eCall('toggle'); paintEcoStats(); }); $('eco-step').addEventListener('click', () => { if (!eCall('get_running')) { eCall('step'); paint(); } }); $('eco-reset').addEventListener('click', () => { const p = Math.max(0, Math.min(1920, Number($('eco-initial-p').value) || 0)), c = Math.max(0, Math.min(1920 - p, Number($('eco-initial-c').value) || 0)); $('eco-initial-p').value = p; $('eco-initial-c').value = c; eCall('reset', p, c, 0); paint(); });
     $('eco-speed').addEventListener('input', (event) => { eCall('set_speed', Number(event.target.value)); put('eco-speed-value', `×${event.target.value}`); }); $('eco-grid').addEventListener('change', (e) => { eCall('set_grid', Number(e.target.checked)); drawEco(); }); $('eco-symbols').addEventListener('change', (e) => { eCall('set_symbols', Number(e.target.checked)); drawEco(); }); $('eco-add-p').addEventListener('click', () => { const done = eCall('add', 1, 20); ecoManualEvent(done, '生產者'); paint(); }); $('eco-add-c').addEventListener('click', () => { const done = eCall('add', 2, 10); ecoManualEvent(done, '消費者'); paint(); });
     $('eco-canvas').addEventListener('pointermove', (event) => { const p = positionCanvas(event.currentTarget, event), col = Math.max(0, Math.min(79, Math.floor(p.x / (p.w / 80)))), row = Math.max(0, Math.min(23, Math.floor(p.y / (p.h / 24)))), i = row * 80 + col, type = eCall('get_cell', i), tooltip = $('canvas-tooltip') || createTooltip(); if (!type) { tooltip.hidden = true; return; } const age = eCall('get_age', i), detail = type === 1 ? `生產者・生命 ${age} 步・繁殖計時 ${eCall('get_breed', i)} / 4` : `消費者・生命 ${age} 步・飢餓計時 ${eCall('get_hunger', i)} / 4`; tooltip.textContent = `第 ${row + 1} 列・第 ${col + 1} 欄　${detail}`; tooltip.hidden = false; const wrap = event.currentTarget.parentElement, wr = wrap.getBoundingClientRect(); tooltip.style.left = `${Math.min(p.x + 8, wr.width - tooltip.offsetWidth - 4)}px`; tooltip.style.top = `${Math.max(4, p.y - 36)}px`; }); $('eco-canvas').addEventListener('pointerleave', () => { const tip = $('canvas-tooltip'); if (tip) tip.hidden = true; }); $('eco-canvas').addEventListener('click', (event) => { const p = positionCanvas(event.currentTarget, event), i = Math.floor(p.y / (p.h / 24)) * 80 + Math.floor(p.x / (p.w / 80)); if (eCall('click', i, Number($('eco-place-kind').value))) { paint(); } });
-    $('lift-scenario').addEventListener('change', (event) => { lCall('reset', event.target.value === 'class' ? 1 : 0); liftVisual.fill(null); $('lift-auto').checked = Boolean(lCall('get_auto')); paint(); }); $('lift-reset').addEventListener('click', () => { lCall('reset', $('lift-scenario').value === 'class' ? 1 : 0); liftVisual.fill(null); $('lift-auto').checked = Boolean(lCall('get_auto')); paint(); }); $('lift-play').addEventListener('click', () => { lCall('toggle'); paintLiftStats(); }); $('lift-step').addEventListener('click', () => { if (!lCall('get_running')) { lCall('step'); paint(); } }); $('lift-speed').addEventListener('input', (event) => { lCall('set_speed', Number(event.target.value)); put('lift-speed-value', `×${event.target.value}`); }); $('lift-auto').addEventListener('change', (event) => { lCall('set_auto', Number(event.target.checked)); });
+    $('lift-scenario').addEventListener('change', (event) => { lCall('reset', event.target.value === 'class' ? 1 : 0); liftVisual.fill(null); paint(); }); $('lift-reset').addEventListener('click', () => { lCall('reset', $('lift-scenario').value === 'class' ? 1 : 0); liftVisual.fill(null); paint(); }); $('lift-play').addEventListener('click', () => { lCall('toggle'); paintLiftStats(); }); $('lift-step').addEventListener('click', () => { if (!lCall('get_running')) { lCall('step'); paint(); } }); $('lift-speed').addEventListener('input', (event) => { lCall('set_speed', Number(event.target.value)); put('lift-speed-value', `×${event.target.value}`); });
     $('lift-origin').addEventListener('change', () => updateDestChoices()); $('lift-add').addEventListener('click', addPassenger); $('lift-remove').addEventListener('click', () => { if (lCall('remove')) { safeLiftManualEvent('已移除一位候梯乘客。'); paint(); } }); $('lift-recall').addEventListener('click', () => { lCall('recall'); liftVisual.fill(null); paint(); }); $('lift-canvas').addEventListener('click', (event) => { const p = positionCanvas(event.currentTarget, event), layout = buildingLayout(p.w, p.h), inFloorArea = p.y >= layout.top && p.y < layout.top+layout.floorH*12, row = Math.max(0, Math.min(11, Math.floor((p.y-layout.top) / layout.floorH))), floor = 12 - row; if (inFloorArea && p.x >= layout.waitX && p.x <= layout.waitX + layout.waitW) { $('lift-origin').value = String(floor); updateDestChoices(); $('lift-destination').value = 'random'; const id = lCall('add', floor, 0, 1); if (id) { safeLiftManualEvent(`點選大貓房候梯區：新增一位貓咪，從 ${safeFloor(floor)} 樓前往隨機樓層。`); paint(); } } });
     window.addEventListener('keydown', (event) => { if (event.altKey || event.ctrlKey || event.metaKey || event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement || event.target instanceof HTMLTextAreaElement || (event.target instanceof HTMLElement && event.target.closest('button, a, [role="button"]')) || $('rules-dialog').open) return; if (event.code === 'Space') { event.preventDefault(); const id = current === 'eco' ? 'eco-play' : 'lift-play'; if (!$(id).disabled) $(id).click(); } else if (event.key === 'ArrowRight') { event.preventDefault(); $(current === 'eco' ? 'eco-step' : 'lift-step').click(); } else if (current === 'lift' && /^[1-9ABC]$/.test(event.key.toUpperCase())) { const v = event.key.toUpperCase(), f = v === 'A' ? 10 : v === 'B' ? 11 : v === 'C' ? 12 : Number(v); $('lift-origin').value = String(f); updateDestChoices(); $('lift-destination').value = 'random'; addPassenger(); } else if (current === 'lift' && event.key.toLowerCase() === 'r') $('lift-recall').click(); else if (current === 'lift' && event.key === '-') $('lift-remove').click(); });
   }

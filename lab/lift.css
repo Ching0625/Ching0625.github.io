@@ -1,0 +1,26 @@
+/* Elevator workspace: controls above the wide building, fleet cards below. */
+body.lift-view .shell{width:calc(100% - 36px);max-width:1680px}
+body.lift-view .lift-dashboard{height:auto;min-height:0;display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:9px}
+body.lift-view .lift-controls{padding:10px 12px;border-color:#dfc8a4;background:#fffaf1}
+body.lift-view .lift-control-top{display:grid;grid-template-columns:auto minmax(210px,1.4fr) minmax(220px,1fr) auto auto auto;align-items:center;gap:10px}
+body.lift-view .lift-control-top .dashboard-section-title{min-width:112px;margin:0}
+body.lift-view .lift-control-top .compact-field{min-width:0}
+body.lift-view .lift-control-top .compact-form{grid-template-columns:1fr 1fr;gap:8px}
+body.lift-view .lift-control-top .invite-button,body.lift-view .lift-control-top .dashboard-remove{min-height:36px;padding:7px 12px;font-size:10px;white-space:nowrap}
+body.lift-view .lift-control-top .capacity-note{white-space:nowrap}
+body.lift-view .dashboard-building{width:100%;grid-template-rows:24px auto;gap:6px}
+body.lift-view .building-canvas-stack{height:auto;width:100%;aspect-ratio:1265/920;min-height:0!important}
+body.lift-view .dashboard-building>.building-title{padding:0 3px}
+body.lift-view .fleet-panel{padding:10px 12px;border-color:#dfc8a4;background:#fffaf1}
+body.lift-view .fleet-panel>.dashboard-section-title{margin-bottom:4px}
+body.lift-view .fleet-latest{margin:0 0 8px!important;padding:0 0 7px;border-top:0;border-bottom:1px solid #ead9be}
+body.lift-view .fleet-latest p{margin-top:2px}
+body.lift-view .fleet-panel .fleet-status{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-flow:column;gap:9px}
+body.lift-view .fleet-card{min-width:0;padding:9px 10px;background:#fffdf8}
+body.lift-view .fleet-rescue{width:100%;min-height:29px;margin-top:7px;padding:4px 8px;border-color:#e8b26c;background:#fff1d9;color:#8a501e;font-size:9px}
+body.lift-view .fleet-rescue:hover:not(:disabled){background:#ffe4b5;border-color:#db9946}
+body.lift-view .fleet-head strong{font-size:10px}
+body.lift-view .fleet-meta,body.lift-view .fleet-dest{font-size:9px}
+body.lift-view .building-canvas-stack #lift-art-canvas,body.lift-view .building-canvas-stack #lift-canvas{width:100%;height:100%}
+@media(max-width:900px){body.lift-view .lift-control-top{grid-template-columns:repeat(3,minmax(0,1fr))}body.lift-view .lift-control-top .dashboard-section-title{grid-column:1/-1}body.lift-view .lift-control-top .capacity-note{white-space:normal}body.lift-view .fleet-panel .fleet-status{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-flow:row}}
+@media(max-width:600px){body.lift-view .shell{width:calc(100% - 20px)}body.lift-view .lift-control-top{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}body.lift-view .lift-control-top .dashboard-section-title{grid-column:1/-1}body.lift-view .lift-control-top .compact-form{grid-column:1/-1}body.lift-view .lift-control-top .invite-button,body.lift-view .lift-control-top .dashboard-remove{white-space:normal}body.lift-view .fleet-panel .fleet-status{grid-template-columns:1fr!important;grid-auto-flow:row}body.lift-view .dashboard-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}body.lift-view .dashboard-transport{flex-wrap:wrap}body.lift-view .dashboard-transport>.button{font-size:9px;padding:4px 7px}body.lift-view .transport-speed{min-width:100px;flex:1}}
