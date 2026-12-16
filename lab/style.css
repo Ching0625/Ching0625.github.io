@@ -68,6 +68,8 @@ body.lift-view .fleet-latest{margin-top:4px}
 @media(max-width:600px){body.lift-view .topbar{height:48px}body.lift-view .intro h1{font-size:21px}body.lift-view .dashboard-building{min-height:390px}body.lift-view .dashboard-grid{gap:8px}body.lift-view .dashboard-controls,body.lift-view .dashboard-fleet{padding:10px}}
 @media(max-width:1000px){body.lift-view .lift-dashboard{height:auto;min-height:0;grid-template-rows:auto auto auto}.dashboard-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.dashboard-grid{grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-template-areas:"building building" "controls fleet"}.dashboard-building{grid-area:building;min-height:420px}.dashboard-controls{grid-area:controls}.dashboard-fleet{grid-area:fleet}}
 @media(max-width:600px){body.lift-view .dashboard-grid{grid-template-columns:1fr;grid-template-areas:"building" "controls" "fleet"}.dashboard-building{min-height:390px}.fleet-status{display:grid;grid-template-columns:1fr 1fr}}
+/* Keep a true three-column dashboard on wide screens; stack only for tablets. */
+@media(min-width:1001px){.dashboard-grid{grid-template-columns:minmax(175px,.72fr) minmax(440px,2.35fr) minmax(200px,.86fr);grid-template-areas:"controls building fleet"}.dashboard-controls{grid-area:controls}.dashboard-building{grid-area:building}.dashboard-fleet{grid-area:fleet}.dashboard-controls,.dashboard-fleet{overflow:auto}.lift-dashboard{min-height:0}}
 
 /* Picture-book embellishments: small, quiet sketches keep the KPI row easy to scan. */
 .dash-kpi{position:relative;overflow:hidden;padding-right:5px;padding-left:8px;gap:3px}
