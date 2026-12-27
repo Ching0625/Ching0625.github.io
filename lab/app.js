@@ -208,20 +208,44 @@
       const y=floorYAt(b,floor),top=y-fh*.50,bottom=y+fh*.49,pal=palettes[floor-1];
       const wall=ctx.createLinearGradient(left,top,right,bottom);wall.addColorStop(0,pal[0]);wall.addColorStop(.54,pal[1]);wall.addColorStop(1,pal[0]);
       ctx.fillStyle=wall;ctx.fillRect(left,top,roomW,bottom-top);
-      // Soft faceted wall panels, with no lettering, counters or passenger silhouettes.
+      // Layered wall panels and thin wallpaper stripes add depth without drawing static occupants.
       polygon([[left+roomW*.04,top+fh*.08],[left+roomW*.34,top+fh*.08],[left+roomW*.29,top+fh*.32],[left+roomW*.05,top+fh*.35]],'rgba(255,255,255,.16)');
       polygon([[left+roomW*.68,top+fh*.08],[right-roomW*.035,top+fh*.08],[right-roomW*.04,top+fh*.34],[left+roomW*.72,top+fh*.30]],'rgba(255,255,255,.10)');
+      ctx.save();ctx.strokeStyle='rgba(132,100,75,.12)';ctx.lineWidth=Math.max(.5,w*.00045);
+      for(let seam=0;seam<5;seam++){const sx=left+roomW*(.255+seam*.075);ctx.beginPath();ctx.moveTo(sx,top+fh*.08);ctx.lineTo(sx,top+fh*.40);ctx.stroke();}
+      ctx.restore();
       // A window and cushioned cat bed make each empty room feel furnished but stay behind live cats.
-      const wx=left+roomW*.075,wy=top+fh*.105,ww=roomW*.155,wh=fh*.28;
+      const wx=left+roomW*.075,wy=top+fh*.095,ww=roomW*.17,wh=fh*.305;
       rounded(wx,wy,ww,wh,Math.max(2,fh*.035),'#906744','#fff1d4');
       const sky=ctx.createLinearGradient(wx,wy,wx+ww,wy+wh);sky.addColorStop(0,floor>=10?'#d9c7ed':floor>=6?'#b8dce1':'#d9e8df');sky.addColorStop(1,'#f6e7c7');
       rounded(wx+Math.max(1,w*.002),wy+Math.max(1,h*.0015),ww-Math.max(2,w*.004),wh-Math.max(2,h*.003),Math.max(1,fh*.02),sky,null);
       ctx.fillStyle='rgba(255,255,255,.40)';polygon([[wx+ww*.12,wy+wh*.08],[wx+ww*.32,wy+wh*.08],[wx+ww*.10,wy+wh*.75]],'rgba(255,255,255,.36)');
       ctx.fillStyle='#9a7049';ctx.fillRect(wx+ww*.49,wy,Math.max(1,w*.0015),wh);ctx.fillRect(wx,wy+wh*.57,ww,Math.max(1,h*.0014));
-      const bedX=left+roomW*.31,bedY=y+fh*.23,bedW=roomW*.205,bedH=fh*.15;
-      rounded(bedX-w*.003,bedY+bedH*.48,bedW+w*.006,fh*.045,fh*.025,'rgba(100,69,45,.18)',null);
-      rounded(bedX,bedY,bedW,bedH,fh*.07,floor===1?'#c88077':floor>=10?'#b7a1ca':floor>=6?'#8eafa4':'#bd956c','#a87a52');
-      rounded(bedX+bedW*.12,bedY+bedH*.18,bedW*.76,bedH*.62,fh*.055,floor===1?'#efd3cb':floor>=10?'#e4d5ee':floor>=6?'#d1e2d7':'#ead4ad',null);
+      // Tiny cloud lights and window-box flowers enrich the skyline without adding people.
+      if(floor>=10){ctx.fillStyle='rgba(255,255,255,.82)';for(let cloud=0;cloud<2;cloud++){const cx=wx+ww*(.22+cloud*.53),cy=wy+wh*(.30+cloud*.26);ctx.beginPath();ctx.arc(cx,cy,fh*.035,0,Math.PI*2);ctx.arc(cx+fh*.035,cy-fh*.014,fh*.045,0,Math.PI*2);ctx.arc(cx+fh*.073,cy,fh*.032,0,Math.PI*2);ctx.fill();}for(let star=0;star<4;star++){const sx=wx+ww*(.13+(star*37%71)/100),sy=wy+wh*(.14+(star*29%68)/100);ctx.fillStyle=star%2?'#fff3ca':'#eed99f';ctx.beginPath();ctx.arc(sx,sy,Math.max(.7,fh*.014),0,Math.PI*2);ctx.fill();}}
+      else{const sillY=wy+wh+fh*.035;rounded(wx-w*.002,sillY,ww+w*.004,fh*.052,fh*.022,'#b98760','#926646');for(let flower=0;flower<5;flower++){const fx=wx+ww*(.11+flower*.18),fy=sillY-fh*.015;ctx.strokeStyle='#718d61';ctx.lineWidth=Math.max(.7,w*.0007);ctx.beginPath();ctx.moveTo(fx,fy);ctx.lineTo(fx,fy-fh*(.04+(flower%2)*.025));ctx.stroke();ctx.fillStyle=['#da9696','#e4c779','#b995c6','#e7ad77','#90aa8d'][flower];ctx.beginPath();ctx.arc(fx,fy-fh*(.045+(flower%2)*.025),Math.max(1,fh*.02),0,Math.PI*2);ctx.fill();}}
+      // Framed botanical / geometric wall art changes subtly with the floor theme.
+      const frameX=left+roomW*.315,frameY=top+fh*.12,frameW=roomW*.075,frameH=fh*.22;
+      rounded(frameX,frameY,frameW,frameH,fh*.018,'#9c704a','#fff0d1');rounded(frameX+frameW*.09,frameY+frameH*.11,frameW*.82,frameH*.76,fh*.01,floor>=10?'#e5d7ef':floor>=6?'#d5e8df':'#f6e5ca',null);
+      polygon([[frameX+frameW*.18,frameY+frameH*.72],[frameX+frameW*.43,frameY+frameH*.35],[frameX+frameW*.61,frameY+frameH*.60],[frameX+frameW*.8,frameY+frameH*.25],[frameX+frameW*.8,frameY+frameH*.78],[frameX+frameW*.18,frameY+frameH*.78]],floor>=10?'#a794b5':floor>=6?'#91b0a0':'#d29771');
+      ctx.fillStyle='#f9e8b8';ctx.beginPath();ctx.arc(frameX+frameW*.68,frameY+frameH*.29,Math.max(1,fh*.025),0,Math.PI*2);ctx.fill();
+      const bedX=left+roomW*.15,bedY=y+fh*.115,bedW=roomW*.34,bedH=fh*.24,bedTone=floor===1?'#bd726d':floor>=10?'#987fb1':floor>=6?'#709b91':floor%2?'#c78354':'#739783';
+      // A woven rug, soft sofa arms and separate cushions provide clearer illustrated silhouettes.
+      rounded(bedX-roomW*.025,bedY+fh*.085,bedW+roomW*.05,fh*.245,fh*.055,floor===1?'#e6c4bb':floor>=10?'#d8cae5':floor>=6?'#c1ddd2':'#ead8bc','rgba(131,93,61,.28)');
+      ctx.strokeStyle='rgba(133,94,61,.24)';ctx.lineWidth=Math.max(.6,w*.0006);for(let stitch=1;stitch<=4;stitch++){ctx.beginPath();ctx.moveTo(bedX-roomW*.018,bedY+fh*(.115+stitch*.041));ctx.lineTo(bedX+bedW+roomW*.018,bedY+fh*(.115+stitch*.041));ctx.stroke();}
+      rounded(bedX-w*.003,bedY+bedH*.27,bedW+w*.006,bedH*.78,fh*.05,'rgba(85,58,41,.16)',null);
+      rounded(bedX-w*.003,bedY+bedH*.20,bedW+w*.006,bedH*.82,fh*.05,bedTone,'#855f41');
+      rounded(bedX+bedW*.035,bedY,bedW*.93,bedH*.60,fh*.075,bedTone,'#855f41');
+      rounded(bedX+bedW*.10,bedY+bedH*.49,bedW*.80,bedH*.47,fh*.05,floor===1?'#f2d4ce':floor>=10?'#eee1f4':floor>=6?'#dcebe4':'#f1dfbc',null);
+      rounded(bedX+bedW*.16,bedY+bedH*.42,bedW*.27,bedH*.30,fh*.05,floor>=10?'#d7c6e3':floor>=6?'#bad6ca':floor%2?'#ebc49f':'#d8cbae',null);
+      rounded(bedX+bedW*.57,bedY+bedH*.42,bedW*.27,bedH*.30,fh*.05,floor>=10?'#d7c6e3':floor>=6?'#bad6ca':floor%2?'#ebc49f':'#d8cbae',null);
+      // Sofa feet, piping and two contrasting throw pillows give the lounge real furniture cues.
+      ctx.fillStyle='#74553c';for(const footX of [bedX+bedW*.12,bedX+bedW*.79])rounded(footX,bedY+bedH*1.03,bedW*.08,fh*.035,fh*.01,'#74553c',null);
+      ctx.strokeStyle='rgba(255,249,225,.7)';ctx.lineWidth=Math.max(.65,w*.00065);ctx.beginPath();ctx.moveTo(bedX+bedW*.08,bedY+bedH*.08);ctx.lineTo(bedX+bedW*.92,bedY+bedH*.08);ctx.stroke();
+      for(let pillow=0;pillow<2;pillow++){const px=bedX+bedW*(.25+pillow*.48),py=bedY+bedH*.51,ps=fh*.036;ctx.fillStyle=pillow?(floor>=10?'#c8b5da':'#e5c67d'):(floor>=6?'#a6c6ba':'#e7a889');ctx.beginPath();ctx.moveTo(px,py-ps);ctx.lineTo(px+ps*.85,py);ctx.lineTo(px,py+ps);ctx.lineTo(px-ps*.85,py);ctx.closePath();ctx.fill();}
+      // Alternate a hanging sling with a round side table for distinct rooms floor to floor.
+      if(floor%4===0){const hx=bedX+bedW*.57,hy=top+fh*.36,hw=roomW*.14;ctx.strokeStyle='#9b754f';ctx.lineWidth=Math.max(1,w*.001);ctx.beginPath();ctx.moveTo(hx,hy-fh*.12);ctx.lineTo(hx+hw*.08,hy+fh*.08);ctx.moveTo(hx+hw,hy-fh*.12);ctx.lineTo(hx+hw*.92,hy+fh*.08);ctx.stroke();ctx.beginPath();ctx.moveTo(hx+hw*.08,hy+fh*.06);ctx.quadraticCurveTo(hx+hw*.5,hy+fh*.23,hx+hw*.92,hy+fh*.06);ctx.lineTo(hx+hw*.88,hy+fh*.15);ctx.quadraticCurveTo(hx+hw*.5,hy+fh*.27,hx+hw*.12,hy+fh*.15);ctx.closePath();ctx.fillStyle=floor>=10?'#bba8cb':'#dfaa79';ctx.fill();}
+      else{const tx=bedX+bedW+roomW*.045,ty=bedY+fh*.12,tr=fh*.065;ctx.fillStyle='rgba(91,63,43,.17)';ctx.beginPath();ctx.ellipse(tx,ty+fh*.12,tr*1.2,tr*.43,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ae7d50';ctx.beginPath();ctx.ellipse(tx,ty,tr*1.2,tr*.55,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#e9d3a8';ctx.beginPath();ctx.ellipse(tx,ty-fh*.012,tr*.72,tr*.29,0,0,Math.PI*2);ctx.fill();}
       // A small bookcase, plant or scratch post adds detail without implying occupancy.
       const decoX=left+roomW*(floor%3===0?.60:.55),decoY=top+fh*.16;
       if(floor%3===0){
@@ -229,17 +253,24 @@
         for(let row=0;row<3;row++){ctx.fillStyle='rgba(255,236,200,.62)';ctx.fillRect(decoX+roomW*.012,decoY+fh*(.105+row*.095),roomW*.071,Math.max(1,h*.001));
           for(let book=0;book<4;book++){const bw=roomW*.011,bx=decoX+roomW*(.015+book*.0175),by=decoY+fh*(.045+row*.095);rounded(bx,by,bw,fh*.05,fh*.004,['#d58c74','#d5b66d','#85a99a','#829ab1'][(book+row)%4],null);}}
       }else{
-        const potY=y+fh*.20,potX=decoX+roomW*.035,potW=roomW*.08;
+        const potY=y+fh*.20,potX=decoX+roomW*.025,potW=roomW*.085;
         polygon([[potX,potY],[potX+potW,potY],[potX+potW*.86,potY+fh*.16],[potX+potW*.14,potY+fh*.16]],floor>=10?'#a67c8e':'#b58066');
-        polygon([[potX+potW*.5,potY],[potX+potW*.17,potY-fh*.13],[potX+potW*.42,potY-fh*.05]],'#7a9b70');
-        polygon([[potX+potW*.5,potY],[potX+potW*.82,potY-fh*.17],[potX+potW*.61,potY-fh*.045]],'#89a979');
-        polygon([[potX+potW*.49,potY],[potX+potW*.48,potY-fh*.24],[potX+potW*.57,potY-fh*.08]],'#69885f');
+        polygon([[potX+potW*.12,potY+fh*.035],[potX+potW*.88,potY+fh*.035],[potX+potW*.84,potY+fh*.085],[potX+potW*.16,potY+fh*.085]],'#dbad81');
+        for(let leaf=0;leaf<7;leaf++){const lx=potX+potW*(.48+Math.sin(leaf*2.4)*.28),ly=potY-fh*(.045+(leaf%3)*.055),dx=Math.cos(leaf*2.4)*potW*.24;ctx.strokeStyle='#61805c';ctx.lineWidth=Math.max(.7,w*.00065);ctx.beginPath();ctx.moveTo(potX+potW*.5,potY+fh*.02);ctx.quadraticCurveTo(lx-dx*.3,ly+fh*.04,lx,ly);ctx.stroke();ctx.fillStyle=['#75966b','#86a97b','#98b185'][leaf%3];ctx.beginPath();ctx.ellipse(lx+dx*.28,ly, potW*.095,fh*.06,dx>=0?-.5:.5,0,Math.PI*2);ctx.fill();}
       }
+      // A warm sconce and ceiling trim break up the tall pastel wall at every landing.
+      ctx.fillStyle='rgba(125,91,62,.2)';ctx.fillRect(left,top+fh*.035,roomW,Math.max(1,h*.0015));
+      const lampX=left+roomW*(floor%2?.49:.58),lampY=top+fh*.09;
+      ctx.strokeStyle='rgba(130,94,58,.52)';ctx.lineWidth=Math.max(.6,w*.0007);ctx.beginPath();ctx.moveTo(lampX,lampY-fh*.07);ctx.lineTo(lampX,lampY);ctx.stroke();
+      ctx.fillStyle='rgba(255,220,147,.28)';ctx.beginPath();ctx.arc(lampX,lampY+fh*.03,fh*.13,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=floor>=10?'#d7b782':'#d7a661';ctx.beginPath();ctx.moveTo(lampX-fh*.055,lampY);ctx.lineTo(lampX+fh*.055,lampY);ctx.lineTo(lampX+fh*.035,lampY+fh*.09);ctx.lineTo(lampX-fh*.035,lampY+fh*.09);ctx.closePath();ctx.fill();
+      ctx.fillStyle='#fff2c4';ctx.beginPath();ctx.arc(lampX,lampY+fh*.045,Math.max(1,fh*.018),0,Math.PI*2);ctx.fill();
       // A quiet queue mat and call-button panel occupy the right room bay, never showing a count.
       const matX=left+roomW*.65,matY=y+fh*.30,matW=roomW*.275,matH=fh*.075;
       rounded(matX,matY,matW,matH,fh*.035,'rgba(160,126,89,.17)','rgba(128,92,58,.25)');
       ctx.strokeStyle='rgba(126,91,58,.23)';ctx.lineWidth=Math.max(.6,w*.00055);
       for(let stripe=1;stripe<=3;stripe++){ctx.beginPath();ctx.moveTo(matX+matW*stripe/4,matY+matH*.22);ctx.lineTo(matX+matW*stripe/4,matY+matH*.78);ctx.stroke();}
+      ctx.strokeStyle='rgba(133,96,61,.25)';ctx.lineWidth=Math.max(.55,w*.00055);ctx.beginPath();ctx.moveTo(matX+matW*.04,matY+matH*.5);ctx.lineTo(matX+matW*.96,matY+matH*.5);ctx.stroke();
       rounded(right-roomW*.052,y-fh*.25,roomW*.032,fh*.22,fh*.025,'#ead7b4','#a77b4f');
       ctx.fillStyle='#92aa79';ctx.beginPath();ctx.arc(right-roomW*.036,y-fh*.145,Math.max(1.5,fh*.045),0,Math.PI*2);ctx.fill();
       // Thick continuous shelves define the floor boundaries and keep the twelve levels aligned.
@@ -247,6 +278,10 @@
       ctx.fillStyle='rgba(96,64,41,.26)';ctx.fillRect(left,shelfY+fh*.038,roomW,fh*.035);
       const shelf=ctx.createLinearGradient(left,shelfY,right,shelfY+fh*.085);shelf.addColorStop(0,'#b47d4e');shelf.addColorStop(.5,'#d6a46d');shelf.addColorStop(1,'#936443');ctx.fillStyle=shelf;ctx.fillRect(left,shelfY,roomW,fh*.075);
       ctx.fillStyle='rgba(255,231,187,.58)';ctx.fillRect(left,shelfY,roomW,Math.max(1,h*.0018));
+      // Give each landing its own small accent: rooftop trellis, apartment bunting, or lobby runner.
+      if(floor>=10){const gx=left+roomW*.69,gy=top+fh*.39;ctx.strokeStyle='rgba(104,132,93,.56)';ctx.lineWidth=Math.max(.7,w*.0007);ctx.beginPath();ctx.moveTo(gx,gy+fh*.04);ctx.lineTo(gx,gy-fh*.15);ctx.lineTo(gx+roomW*.19,gy-fh*.15);ctx.lineTo(gx+roomW*.19,gy+fh*.04);ctx.stroke();for(let vine=0;vine<5;vine++){const vx=gx+roomW*(.025+vine*.035),vy=gy-fh*(.11+(vine%2)*.045);ctx.fillStyle=vine%2?'#85a47b':'#a0b287';ctx.beginPath();ctx.ellipse(vx,vy,roomW*.015,fh*.033,vine%2?-.5:.5,0,Math.PI*2);ctx.fill();}}
+      else if(floor===1){const rx=left+roomW*.68,ry=y+fh*.33,rw=roomW*.245;rounded(rx,ry,rw,fh*.07,fh*.035,'#a55359','#773f45');ctx.strokeStyle='rgba(248,217,179,.66)';ctx.lineWidth=Math.max(.65,w*.00065);for(let stitch=1;stitch<=4;stitch++){ctx.beginPath();ctx.moveTo(rx+rw*stitch/5,ry+fh*.012);ctx.lineTo(rx+rw*stitch/5,ry+fh*.058);ctx.stroke();}}
+      else if(floor%3===1){const bx=left+roomW*.69,by=top+fh*.32;rounded(bx,by,roomW*.18,fh*.055,fh*.025,'rgba(255,249,227,.55)','rgba(135,101,70,.24)');for(let pennant=0;pennant<6;pennant++){const px=bx+roomW*(.015+pennant*.029);polygon([[px,by+fh*.055],[px+roomW*.026,by+fh*.055],[px+roomW*.013,by+fh*.12]],['#d99087','#e3c074','#8fab9a','#9ab7cc'][pennant%4]);}}
     }
     // Recreate the lobby entry as plain decor; no printed passenger data remains in the scene.
     const lobbyY=floorYAt(b,1)+fh*.18;rounded(left+roomW*.43,lobbyY,roomW*.18,fh*.20,fh*.055,'#af635c','#885448');
