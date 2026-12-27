@@ -135,61 +135,88 @@
   function floorYAt(b,f){return b.top+(12.5-Math.max(1,Math.min(12,f)))*b.floorH;}
   function floorPalette(floor){if(floor>=10)return ['#e9d5ff','#fce7f3'];if(floor>=6)return floor%2?['#dbeafe','#d1fae5']:['#d1fae5','#dbeafe'];if(floor>=2)return floor%2?['#ffedd5','#fef3c7']:['#fef3c7','#ffedd5'];return ['#ffe4e6','#f6cfda'];}
   function repairRoomPatch(ctx,w,xRatio,y,floor,patchW,patchH,alpha=1){const x=xRatio*w;ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle=floorPalette(floor)[0];ctx.beginPath();ctx.roundRect(x-patchW/2,y-patchH/2,patchW,patchH,Math.min(3,patchH*.14));ctx.fill();ctx.restore();}
-  function drawStaticCatPatch(ctx,x,y,width,height,color,pillow=false){if(pillow){ctx.save();ctx.shadowColor='rgba(105,73,49,.12)';ctx.shadowBlur=Math.max(1,height*.1);ctx.shadowOffsetY=Math.max(.5,height*.05);ctx.fillStyle=color;ctx.strokeStyle='rgba(133,98,70,.42)';ctx.lineWidth=Math.max(.7,height*.04);ctx.beginPath();ctx.roundRect(x-width/2,y-height/2,width,height,height*.34);ctx.fill();ctx.stroke();ctx.shadowColor='transparent';ctx.strokeStyle='rgba(255,250,235,.7)';ctx.lineWidth=Math.max(.5,height*.025);ctx.beginPath();ctx.roundRect(x-width*.4,y-height*.31,width*.8,height*.62,height*.26);ctx.stroke();ctx.restore();}}
   function canvasContext(canvas){const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return null;const d=Math.min(devicePixelRatio||1,2),w=Math.round(r.width*d),h=Math.round(r.height*d);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}const ctx=canvas.getContext('2d');ctx.setTransform(d,0,0,d,0,0);return{ctx,width:r.width,height:r.height};}
   function drawBuildingArt(){
     const canvas=$('lift-art-canvas');if(!canvas)return;const surface=canvasContext(canvas);if(!surface)return;
-    const{ctx,width:w,height:h}=surface,b=buildingLayout(w,h),fh=b.floorH,colors=['#e79555','#76a9d3','#e0bc53'];
-    ctx.clearRect(0,0,w,h);ctx.fillStyle='#fbf2e0';ctx.fillRect(0,0,w,h);
-    if(buildingBackground.complete&&buildingBackground.naturalWidth){ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(buildingBackground,0,0,w,h);ctx.restore();}
-    else{ctx.fillStyle='#ead8b9';ctx.fillRect(w*.01,h*.12,w*.97,h*.84);}
-    // Dreamy macaron washes tint each level while keeping the original furniture
-    // and shelves visible through the translucent color layers.
+    const{ctx,width:w,height:h}=surface,b=buildingLayout(w,h),fh=b.floorH,colors=['#e88d55','#66a9d5','#e6bf4e'];
+    ctx.clearRect(0,0,w,h);ctx.fillStyle='#fbf1df';ctx.fillRect(0,0,w,h);
+    const rr=(x,y,ww,hh,r,fill,stroke='#9c704c',lw=Math.max(.7,w*.0012))=>{ctx.fillStyle=fill;ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.beginPath();ctx.roundRect(x,y,ww,hh,Math.min(r,ww*.18,hh*.3));ctx.fill();if(stroke)ctx.stroke();};
+    const plank=(x,y,ww,hh,base='#c78a58')=>{const g=ctx.createLinearGradient(0,y,0,y+hh);g.addColorStop(0,'#f1c78e');g.addColorStop(.2,base);g.addColorStop(.78,'#b77749');g.addColorStop(1,'#e0ad73');ctx.fillStyle=g;ctx.fillRect(x,y,ww,hh);ctx.strokeStyle='rgba(112,72,43,.6)';ctx.lineWidth=Math.max(.8,w*.001);ctx.strokeRect(x,y,ww,hh);ctx.strokeStyle='rgba(255,229,187,.46)';ctx.beginPath();ctx.moveTo(x+2,y+hh*.25);ctx.lineTo(x+ww-2,y+hh*.25);ctx.stroke();};
+    // A single continuous warm wall and timber frame replace the patched bitmap.
+    const roomL=w*.025,roomR=w*.69,roomTop=h*.095,roomBottom=h*.978,roomW=roomR-roomL;
+    const wall=ctx.createLinearGradient(roomL,roomTop,roomR,roomBottom);wall.addColorStop(0,'#fff8e8');wall.addColorStop(.5,'#f7e9d1');wall.addColorStop(1,'#f2d7b6');ctx.fillStyle=wall;ctx.fillRect(roomL,roomTop,roomW,roomBottom-roomTop);
+    // Timber roof, side posts and the small centered building sign.
+    plank(w*.018,h*.035,w*.965,h*.065,'#bf8050');
+    rr(w*.29,h*.012,w*.42,h*.085,12,'#9e6946','#70482f',Math.max(1.4,w*.002));
+    rr(w*.305,h*.022,w*.39,h*.064,9,'#c9905d','#e5bd83',Math.max(.9,w*.0012));
+    ctx.fillStyle='#fff0d6';ctx.font='800 '+Math.max(12,Math.min(25,w*.025))+'px Georgia,serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('貓咪大樓  CAT BUILDING',w*.5,h*.056);
+    // Continuous outer posts and gentle pinstripe wall details.
+    plank(roomL,roomTop,w*.018,roomBottom-roomTop,'#b97c4c');plank(roomR-w*.018,roomTop,w*.018,roomBottom-roomTop,'#b97c4c');
+    ctx.save();ctx.strokeStyle='rgba(163,121,81,.12)';ctx.lineWidth=1;for(let x=w*.055;x<roomR-w*.025;x+=w*.025){ctx.beginPath();ctx.moveTo(x,roomTop);ctx.lineTo(x,roomBottom);ctx.stroke();}ctx.restore();
+    // Twelve consistent floor bays. Each row has its own soft macaron wash,
+    // but the same wall and floor construction keeps the scene visually whole.
     for(let floor=1;floor<=12;floor++){
-      const y=floorYAt(b,floor),topEdge=y-fh*.49,height=fh*.98,pair=floorPalette(floor),opacity=.39;
-      const wash=ctx.createLinearGradient(w*.03,topEdge,w*.68,topEdge+height);wash.addColorStop(0,pair[0]);wash.addColorStop(1,pair[1]);ctx.save();ctx.globalAlpha=opacity;ctx.fillStyle=wash;ctx.fillRect(w*.03,topEdge,w*.65,height);ctx.restore();
-      if(floor>=10){ctx.save();ctx.globalAlpha=.38;ctx.fillStyle='#fffdf8';for(let star=0;star<4;star++){const sx=w*(.11+star*.17+(floor%2)*.035),sy=topEdge+height*(.27+(star%2)*.42);ctx.beginPath();ctx.arc(sx,sy,Math.max(1,w*.0018),0,Math.PI*2);ctx.fill();}ctx.restore();}
+      const y=floorYAt(b,floor),ceil=y-fh*.48,baseY=y+fh*.37,pair=floorPalette(floor);
+      const g=ctx.createLinearGradient(roomL,ceil,roomR,baseY);g.addColorStop(0,pair[0]);g.addColorStop(.72,pair[1]);g.addColorStop(1,'#f1dfc5');ctx.fillStyle=g;ctx.fillRect(roomL+w*.018,ceil,roomW-w*.036,baseY-ceil);
+      // Ceiling cove and a broad wood shelf/floor line.
+      const cove=ctx.createLinearGradient(0,ceil,0,ceil+fh*.12);cove.addColorStop(0,'rgba(255,255,255,.82)');cove.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=cove;ctx.fillRect(roomL+w*.02,ceil,roomW-w*.04,fh*.12);
+      plank(roomL+w*.018,y+fh*.34,roomW-w*.036,fh*.105,floor===1?'#a85f58':'#bd8052');
+      // Alternating windows give the room depth without filling it with noise.
+      const winX=floor%2?w*.075:w*.105,winY=y-fh*.34,winW=w*.105,winH=fh*.48;
+      rr(winX,winY,winW,winH,5,'#a9744d','#986942',Math.max(.8,w*.001));
+      const glass=ctx.createLinearGradient(winX,winY,winX+winW,winY+winH);glass.addColorStop(0,floor%3===0?'#f6c87f':'#c4e2e7');glass.addColorStop(1,'#f9eed8');rr(winX+w*.006,winY+fh*.035,winW-w*.012,winH-fh*.07,3,glass,'rgba(255,255,255,.78)',Math.max(.8,w*.001));
+      ctx.strokeStyle='rgba(151,105,67,.72)';ctx.lineWidth=Math.max(1,w*.0012);ctx.beginPath();ctx.moveTo(winX+winW*.5,winY+fh*.04);ctx.lineTo(winX+winW*.5,winY+winH-fh*.04);ctx.moveTo(winX+w*.01,winY+winH*.52);ctx.lineTo(winX+winW-w*.01,winY+winH*.52);ctx.stroke();
+      // Rest zone: a softly upholstered bench/cat bed, deliberately behind cats.
+      const sofaX=w*.16,sofaY=y+fh*.13,sofaW=w*.105,sofaH=fh*.19;
+      rr(sofaX,sofaY+sofaH*.35,sofaW,sofaH*.65,5,floor%2?'#91aa89':'#d99b76','#986746',Math.max(.8,w*.001));
+      rr(sofaX+sofaW*.08,sofaY,sofaW*.84,sofaH*.55,6,floor%2?'#b3c4a5':'#efc2a3','#a17350',Math.max(.7,w*.0009));
+      ctx.strokeStyle='rgba(255,247,225,.75)';ctx.lineWidth=Math.max(.7,w*.0008);ctx.beginPath();ctx.moveTo(sofaX+sofaW*.5,sofaY+sofaH*.1);ctx.lineTo(sofaX+sofaW*.5,sofaY+sofaH*.48);ctx.stroke();
+      // Waiting zone: clean queue rug and a small call panel by the lift doors.
+      const rugX=w*.40,rugY=y+fh*.19,rugW=w*.19,rugH=fh*.13;rr(rugX,rugY,rugW,rugH,5,'rgba(221,178,132,.56)','rgba(159,111,73,.4)',Math.max(.7,w*.0008));
+      ctx.save();ctx.setLineDash([Math.max(2,w*.003),Math.max(2,w*.002)]);ctx.strokeStyle='rgba(129,92,61,.48)';ctx.lineWidth=Math.max(.8,w*.0008);ctx.beginPath();ctx.moveTo(rugX+w*.018,rugY+rugH*.5);ctx.lineTo(rugX+rugW-w*.018,rugY+rugH*.5);ctx.stroke();ctx.restore();
+      rr(w*.625,y-fh*.26,w*.025,fh*.2,3,'#f5e6c9','#b6895c',Math.max(.7,w*.0008));ctx.fillStyle='#d88662';ctx.beginPath();ctx.arc(w*.6375,y-fh*.15,Math.max(1.3,w*.002),0,Math.PI*2);ctx.fill();
+      // A few alternating plants and books, kept low contrast and tucked to edges.
+      if(floor%3===0){
+        // A compact timber book ledge with warm book spines.
+        rr(w*.285,y+fh*.16,w*.06,fh*.045,2,'#b77b54','#8c6244',Math.max(.7,w*.0008));
+        for(let k=0;k<4;k++){const bx=w*(.289+k*.013),bh=fh*(.12+(k%2)*.025);rr(bx,y+fh*.15-bh,w*.009,bh,1,['#d99968','#8da58a','#d6b86e','#9bb5c0'][k],'rgba(112,77,51,.45)',Math.max(.5,w*.0005));}
+      }
+      if(floor%3===1){
+        // Small leafy floor plant tucked beside the lift-side wall.
+        rr(w*.645,y+fh*.24,w*.024,fh*.13,3,'#b47a55','#8a6041',Math.max(.7,w*.0008));
+        ctx.strokeStyle='#668765';ctx.lineWidth=Math.max(1,w*.0015);ctx.beginPath();ctx.moveTo(w*.657,y+fh*.25);ctx.lineTo(w*.657,y+fh*.02);ctx.stroke();
+        for(let k=0;k<4;k++){const side=k%2?-1:1,yy=y+fh*(.17-k*.045);ctx.fillStyle=['#91ad83','#a8bd8e'][k%2];ctx.beginPath();ctx.ellipse(w*.657+side*w*.012,yy,w*.014,fh*.045,side*.45,0,Math.PI*2);ctx.fill();ctx.strokeStyle='rgba(82,120,79,.55)';ctx.lineWidth=.6;ctx.stroke();}
+      }
+      if(floor%4===2){
+        // A restrained sisal scratch post alternates with the small bookshelves.
+        const tx=w*.34,ty=y+fh*.13,postH=fh*.2;rr(tx,ty+postH*.35,w*.012,postH*.65,2,'#c79b68','#946d49',Math.max(.6,w*.0007));
+        rr(tx-w*.025,ty+postH*.26,w*.062,fh*.035,3,'#c78b57','#946d49',Math.max(.6,w*.0007));rr(tx-w*.018,ty,w*.048,fh*.035,3,'#d4a36f','#946d49',Math.max(.6,w*.0007));
+        ctx.strokeStyle='rgba(255,229,187,.85)';ctx.lineWidth=.7;for(let k=0;k<4;k++){ctx.beginPath();ctx.moveTo(tx+w*.002,ty+postH*(.4+k*.12));ctx.lineTo(tx+w*.01,ty+postH*(.4+k*.12));ctx.stroke();}
+      }
+      if(floor%4===0){
+        // A tiny botanical print adds character without resembling a character.
+        rr(w*.36,y-fh*.31,w*.045,fh*.19,3,'#f7e4c6','#ae805a',Math.max(.7,w*.0008));rr(w*.365,y-fh*.28,w*.035,fh*.13,2,'#d6e2cf','#c5a077',Math.max(.5,w*.0005));
+        ctx.strokeStyle='#738c68';ctx.lineWidth=Math.max(.8,w*.0009);ctx.beginPath();ctx.moveTo(w*.382,y-fh*.17);ctx.lineTo(w*.382,y-fh*.25);ctx.moveTo(w*.382,y-fh*.22);ctx.lineTo(w*.373,y-fh*.25);ctx.moveTo(w*.382,y-fh*.23);ctx.lineTo(w*.391,y-fh*.26);ctx.stroke();
+      }
+      if(floor>=10){ctx.fillStyle='rgba(255,255,255,.7)';for(let k=0;k<3;k++){const sx=w*(.31+k*.055),sy=ceil+fh*(.18+(k%2)*.18);ctx.beginPath();ctx.arc(sx,sy,Math.max(1,w*.002),0,Math.PI*2);ctx.fill();}}
+      // Thin brass floor trim closes each room bay.
+      ctx.fillStyle='rgba(139,91,53,.32)';ctx.fillRect(roomL+w*.018,y+fh*.445,roomW-w*.036,Math.max(1,h*.001));
     }
-    // Cover every illustrated static cat in the room. Bed cats get matching
-    // cushion patches; cats printed on open shelves get small wall/floor insets.
-    // Positions are measured in the 1265 × 920 source image, keeping the fixes
-    // aligned when the responsive canvas changes size.
-    const sx=w/1265,sy=h/920;
-    const staticCats=[
-      // Bed illustrations: replace the painted cats with small matching cushions.
-      [130,132,36,19,'#edc7c2'],[130,204,36,19,'#ead5ce'],[130,276,36,19,'#d3dfc8'],
-      [130,347,36,19,'#d9e2dc'],[130,419,36,19,'#d9e3dc'],[130,491,36,19,'#edc9d1'],
-      [130,562,36,19,'#c8e1e8'],[130,634,36,19,'#d5e6e7'],[130,706,36,19,'#edd1c4'],
-      [130,778,36,19,'#ddc9ea'],[130,850,36,19,'#d9c8ea'],
-      // Printed cats on shelves and in the waiting area.
-      [241,204,66,44,'#f0dfc8'],[495,337,74,34,'#f0dfc8'],[582,337,69,34,'#f0dfc8'],[706,337,72,34,'#f0dfc8'],
-
-      [542,409,150,44,'#f0dfc8'],[724,409,95,37,'#f0dfc8'],
-      [239,480,82,46,'#f0dfc8'],[343,480,82,42,'#f0dfc8'],
-      [582,552,77,39,'#f0dfc8'],[684,552,78,37,'#f0dfc8'],
-      [239,625,70,44,'#f0dfc8'],[503,625,79,38,'#f0dfc8'],[694,625,84,36,'#f0dfc8'],
-      [239,697,70,44,'#f0dfc8'],[590,697,78,38,'#f0dfc8'],[719,697,81,37,'#f0dfc8'],
-      [239,768,70,44,'#f0dfc8'],[351,768,80,38,'#f0dfc8'],[725,768,88,36,'#f0dfc8'],
-      [733,813,83,35,'#f0dfc8'],[252,869,58,29,'#f0dfc8'],[350,871,52,27,'#f0dfc8']
-
-    ];
-    for(let i=0;i<staticCats.length;i++){const [px,py,pw,ph,color]=staticCats[i],dx=px*sx,dy=py*sy,dw=pw*sx,dh=ph*sy;if(i<11)drawStaticCatPatch(ctx,dx,dy,dw,dh,color,true);else if(buildingBackground.complete&&buildingBackground.naturalWidth)ctx.drawImage(buildingBackground,400,py-ph*.5,pw,ph,dx-dw*.5,dy-dh*.5,dw,dh);}
-    // Erase the printed rest/wait numerals so these labels only appear when live.
-    for(const py of [109,178,244,312,382,453,525,595,666,737,774,843])for(const px of [244,638])if(buildingBackground.complete&&buildingBackground.naturalWidth)ctx.drawImage(buildingBackground,410,py-7,34,15,(px-17)*sx,(py-7)*sy,34*sx,15*sy);
-    // Preserve the supplied room illustration; replace only its printed elevator cars.
-    const shaftLeft=w*.69,shaftRight=w*.976,top=h*.025,bottom=h*.977,laneW=(shaftRight-shaftLeft)/3;
-    const shaft=ctx.createLinearGradient(shaftLeft,0,shaftRight,0);shaft.addColorStop(0,'#8c6548');shaft.addColorStop(.055,'#f3e4c9');shaft.addColorStop(.95,'#efe0c2');shaft.addColorStop(1,'#8b6243');ctx.fillStyle=shaft;ctx.fillRect(shaftLeft,top,shaftRight-shaftLeft,bottom-top);
-    for(let lane=0;lane<3;lane++){const x=shaftLeft+lane*laneW;const railFill=['#efad78','#8bc7e8','#f3d965'][lane];ctx.fillStyle=railFill;ctx.globalAlpha=.82;ctx.fillRect(x+laneW*.055,top,laneW*.89,bottom-top);ctx.globalAlpha=1;ctx.fillStyle='rgba(255,255,255,.26)';ctx.fillRect(x+laneW*.09,top,laneW*.82,bottom-top);ctx.strokeStyle='#76543a';ctx.lineWidth=Math.max(1.2,w*.0015);ctx.beginPath();ctx.moveTo(x+laneW*.16,top);ctx.lineTo(x+laneW*.16,bottom);ctx.moveTo(x+laneW*.84,top);ctx.lineTo(x+laneW*.84,bottom);ctx.stroke();ctx.strokeStyle=colors[lane];ctx.globalAlpha=.85;ctx.lineWidth=Math.max(1.5,w*.002);ctx.strokeRect(x+laneW*.055,top,laneW*.89,bottom-top);ctx.globalAlpha=1;
-      for(let floor=1;floor<=12;floor++){const y=floorYAt(b,floor);ctx.fillStyle=colors[lane];ctx.globalAlpha=.62;ctx.beginPath();ctx.arc(x+laneW*.9,y,Math.max(1.5,fh*.055),0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}}
-    // Fine ceiling bounce and a warm landing halo, painted behind the moving cabins.
-    for(let floor=1;floor<=12;floor++){const y=floorYAt(b,floor),edge=y+fh*.43;const light=ctx.createLinearGradient(0,edge-3,0,edge+4);light.addColorStop(0,'rgba(255,255,245,.28)');light.addColorStop(1,'rgba(111,75,45,0)');ctx.fillStyle=light;ctx.fillRect(w*.025,edge-3,w*.66,6);}
-    ctx.strokeStyle='#87684b';ctx.lineWidth=Math.max(1.2,w*.002);ctx.strokeRect(shaftLeft,top,shaftRight-shaftLeft,bottom-top);
-    for(let lane=0;lane<3;lane++){const cx=shaftLeft+(lane+.5)*laneW;ctx.fillStyle='#fff6e5';ctx.strokeStyle=colors[lane];ctx.lineWidth=Math.max(1,w*.0016);ctx.beginPath();ctx.roundRect(cx-laneW*.32,h*.035,laneW*.64,h*.038,h*.012);ctx.fill();ctx.stroke();ctx.fillStyle='#654b37';ctx.font='800 '+Math.max(7,Math.min(10,w*.012))+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('E'+(lane+1),cx,h*.054);}
-    // Replace the illustration's misspelled lobby-carpet lettering with a clean sign.
-
-    const carpetX=w*.382,carpetY=h*.956,carpetW=w*.17,carpetH=h*.031;ctx.fillStyle='#d8886d';ctx.strokeStyle='#a85e50';ctx.lineWidth=Math.max(.8,w*.001);ctx.beginPath();ctx.moveTo(carpetX-carpetW*.5,carpetY+carpetH*.3);ctx.lineTo(carpetX-carpetW*.46,carpetY-carpetH*.5);ctx.lineTo(carpetX+carpetW*.46,carpetY-carpetH*.5);ctx.lineTo(carpetX+carpetW*.5,carpetY+carpetH*.3);ctx.lineTo(carpetX+carpetW*.46,carpetY+carpetH*.5);ctx.lineTo(carpetX-carpetW*.46,carpetY+carpetH*.5);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#fff1d6';ctx.font='700 '+Math.max(5,Math.min(8,w*.009))+'px Georgia,serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('WELCOME',carpetX,carpetY);
-
-    // Repaint the illustration's floor badges so every displayed floor is accurate.
+    // Bottom skirting and lobby welcome mat; text is crisp, not part of an image.
+    plank(roomL,h*.963,roomW,h*.025,'#ae7047');rr(w*.31,h*.929,w*.17,h*.035,6,'#a85e58','#8c4e48',Math.max(.8,w*.001));ctx.fillStyle='#fff1d6';ctx.font='700 '+Math.max(6,Math.min(10,w*.009))+'px Georgia,serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('WELCOME',w*.395,h*.946);
+    // Three clear, continuous shafts. Cars and all passenger details are drawn
+    // by the live canvas above this background, exactly once per C++ elevator.
+    const shaftLeft=w*.69,shaftRight=w*.976,shaftTop=h*.025,shaftBottom=h*.977,laneW=(shaftRight-shaftLeft)/3;
+    rr(shaftLeft,shaftTop,shaftRight-shaftLeft,shaftBottom-shaftTop,4,'#745943','#65452f',Math.max(1.2,w*.0018));
+    for(let lane=0;lane<3;lane++){
+      const x=shaftLeft+lane*laneW,c=colors[lane],track=ctx.createLinearGradient(x,0,x+laneW,0);track.addColorStop(0,'#e4d1b6');track.addColorStop(.12,['#f3c49d','#acd5e9','#f6e28e'][lane]);track.addColorStop(.88,['#efbd91','#9cc8df','#edda7f'][lane]);track.addColorStop(1,'#d6b894');ctx.fillStyle=track;ctx.fillRect(x+laneW*.04,shaftTop,laneW*.92,shaftBottom-shaftTop);
+      ctx.strokeStyle='#80664d';ctx.lineWidth=Math.max(1.2,w*.0015);ctx.beginPath();for(const f of [.12,.22,.78,.88]){ctx.moveTo(x+laneW*f,shaftTop);ctx.lineTo(x+laneW*f,shaftBottom);}ctx.stroke();
+      ctx.strokeStyle='rgba(255,255,255,.58)';ctx.lineWidth=Math.max(.8,w*.0008);ctx.beginPath();ctx.moveTo(x+laneW*.2,shaftTop);ctx.lineTo(x+laneW*.2,shaftBottom);ctx.moveTo(x+laneW*.8,shaftTop);ctx.lineTo(x+laneW*.8,shaftBottom);ctx.stroke();
+      for(let floor=1;floor<=12;floor++){const y=floorYAt(b,floor);ctx.fillStyle=c;ctx.globalAlpha=.55;ctx.beginPath();ctx.arc(x+laneW*.91,y,Math.max(1.5,fh*.045),0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
+      rr(x+laneW*.14,h*.035,laneW*.72,h*.038,5,'#fff5e3',c,Math.max(1,w*.0012));ctx.fillStyle='#604a37';ctx.font='800 '+Math.max(7,Math.min(11,w*.012))+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('E'+(lane+1),x+laneW*.5,h*.054);
+    }
+    ctx.strokeStyle='#79563a';ctx.lineWidth=Math.max(1.5,w*.002);ctx.strokeRect(roomL,roomTop,shaftRight-roomL,shaftBottom-roomTop);
+    // Repaint accurate floor number plaques over the newly drawn interior.
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='800 '+Math.max(8,Math.min(12,fh*.34))+'px sans-serif';
     for(let floor=1;floor<=12;floor++){const y=floorYAt(b,floor),x=w*.029,rx=w*.018,ry=fh*.28;ctx.fillStyle=['#ed9c91','#e6ad62','#9cafbd','#e1b7c5','#d9a16d','#97b1bd','#d5b477','#e9946d','#b9a28d','#dc896e','#91a87f','#df9868'][floor-1];ctx.strokeStyle='rgba(106,75,54,.72)';ctx.lineWidth=1.1;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#fff7e7';ctx.fillText(safeFloor(floor),x,y+.4);}
   }
