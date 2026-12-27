@@ -435,7 +435,7 @@
     const riderCount=lCall('get_rider_count',lane),colGap=(width-20)/5,rowGap=height*.22,catSize=Math.max(6,Math.min(10,colGap*.68,height*.24));let seatCursor=0;
     for(let rider=0;rider<riderCount;rider++){
       const type=lCall('get_car_type',lane,rider),weight=type===2?2:1,id=lCall('get_car_id',lane,rider),dest=safeFloor(lCall('get_car_dest',lane,rider));
-      const firstSeat=seatCursor;for(let part=0;part<weight;part++){const seat=seatCursor++,row=Math.floor(seat/5),col=seat%5,px=left+10+colGap*(col+.5),py=top+height*(.43+row*.22);ctx.fillStyle='rgba(255,251,236,.34)';ctx.beginPath();ctx.roundRect(px-colGap*.43,py-rowGap*.45,colGap*.86,rowGap*.9,2);ctx.fill();ctx.fillStyle='#fffaf0';ctx.beginPath();ctx.roundRect(px-3,py+catSize*.34,6,4.5,2);ctx.fill();ctx.fillStyle='#574633';ctx.font='700 3.7px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(dest,px,py+catSize*.56);}
+      const firstSeat=seatCursor;for(let part=0;part<weight;part++){const seat=seatCursor++,row=Math.floor(seat/5),col=seat%5,px=left+10+colGap*(col+.5),py=top+height*(.43+row*.22);ctx.fillStyle='rgba(255,251,236,.34)';ctx.beginPath();ctx.roundRect(px-colGap*.43,py-rowGap*.45,colGap*.86,rowGap*.9,2);ctx.fill();if(part===0){ctx.fillStyle='#fffaf0';ctx.beginPath();ctx.roundRect(px-3,py+catSize*.34,6,4.5,2);ctx.fill();ctx.fillStyle='#574633';ctx.font='700 3.7px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(dest,px,py+catSize*.56);}}
       const row=Math.floor(firstSeat/5),col=firstSeat%5,px=left+10+colGap*(col+.5),py=top+height*(.43+row*.22);drawMochiCat(ctx,px+(weight===2?colGap*.48:0),py-catSize*.08,catSize,id,false);
     }
     for(let seat=seatCursor;seat<10;seat++){const row=Math.floor(seat/5),col=seat%5,px=left+10+colGap*(col+.5),py=top+height*(.43+row*.22);ctx.fillStyle='rgba(255,251,236,.34)';ctx.beginPath();ctx.roundRect(px-colGap*.43,py-rowGap*.45,colGap*.86,rowGap*.9,2);ctx.fill();}
@@ -533,7 +533,8 @@
     ['樓層與乘客', '大樓共 12 層，10、11、12 樓標示為 A、B、C。三台電梯各可搭載 10 個座位，全樓最多 150 隻貓咪。課堂示範情境會照目前規則預跑 50 個時間單位。'],
     ['上下客與停靠', '電梯到站先讓已到達目的樓層的貓咪下車，再接同方向的候梯貓咪。上行只接目的樓層較高的貓咪，下行只接目的樓層較低的貓咪；方向不合者繼續等候。上下客後停留 max(2, ceil((上車＋下車數) × 0.7)) 個時間單位。'],
     ['移動與派車', '每兩個時間單位移動一層。載客電梯依照車內乘客目的地方向行駛，只接順路且方向相同的乘客；空電梯可以依派車結果改變方向。VIP 貓皇具有較高派車優先度。一樓呼叫優先派給累計使用量較低且可服務的電梯，其他樓層選最近的電梯；條件相同時選編號較小的。每移動一層，使用量增加乘客座位權重＋3。胖橘貓佔 2 個座位，容量以座位數計算。召回不清除使用量或車內乘客。'],
-    ['旅程與人流', '抵達目的樓層後停留 20–100 個時間單位。停留結束後，80% 機率回一樓離開，20% 機率前往其他樓層。模擬運行期間，一樓每個時間單位隨機新增 0–2 隻貓咪，其中有機會遇見 VIP 貓皇或胖橘貓。平均等候按每次上車計；離場平均按完成旅程的離場貓咪計。']
+    ['特殊乘客', '自動人流有 8% 機率出現 VIP 貓皇、10% 機率出現胖橘貓。VIP 佔 1 席、派車時優先，等候超過 40 單位會以紅框閃爍提醒；胖橘佔 2 席，座位不足時不能上車，移動用量也依其 2 席權重計算。一般貓咪佔 1 席。'],
+    ['旅程與人流', '抵達目的樓層後停留 20–100 個時間單位。停留結束後，80% 機率回一樓離開，20% 機率前往其他樓層。模擬運行期間，一樓每個時間單位隨機新增 0–2 隻貓咪。平均等候按每次上車計；離場平均按完成旅程的離場貓咪計。']
   ] : [
     ['棲地和輪次', '世界為 24 列、80 欄，四周邊界不連通；每格只能有一隻生物。每一輪先固定記錄當時的生產者與消費者，再先處理生產者、後處理消費者。本輪新個體從下一輪開始活動。'],
     ['天氣與變異種', '暖流豐收季持續 20 回合，生產者繁殖冷卻縮短為 2 回合；寒流／赤潮持續 15 回合並清除一小片區域的生物，消費者連續 2 回合未進食便會死亡。每次繁殖有 5% 機率誕生變異種：黃金生產者被吃掉後令貓咪飽食 8 回合；紫色敏捷掠食者每回合最多移動兩格。'],
