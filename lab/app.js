@@ -8,12 +8,7 @@
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const liftVisual = [null, null, null];
   let buildingArtKey = '', buildingArtPending = false;
-  const buildingBackground = new Image();
-  buildingBackground.src = './assets/cat-building-bg.png';
-  buildingBackground.addEventListener('load', () => {
-    buildingArtKey = '';
-    if (current === 'lift' && core) { drawBuildingArt(); drawBuilding(); }
-  });
+
   function catCoatById(id){const palette=[{fur:'#efaa57',patch:'#b86732',iris:'#85a54a'},{fur:'#f6eee1',patch:'#d18b56',iris:'#a6a945'},{fur:'#373437',patch:'#141418',iris:'#c8ad58'},{fur:'#fffaf0',patch:'#d6d0c4',iris:'#a6a945'},{fur:'#eee9df',patch:'#222126',iris:'#a2a94c'},{fur:'#c9a078',patch:'#75513a',iris:'#a4a849'}];return palette[Math.abs(Number(id)||0)%palette.length];}
   const COLORS = { plant: '#24a99a', consumer: '#ef8cae', lifts: ['#ef8547', '#45a8e2', '#f3c51f'] };
   const CATS = ['🐱', '🐈', '🐈‍⬛', '😺', '😸', '😻', '😽', '🙀', '🐈‍⬛', '😹'];
