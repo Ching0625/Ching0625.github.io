@@ -197,17 +197,88 @@
   function floorPalette(floor){if(floor>=10)return ['#e9d5ff','#fce7f3'];if(floor>=6)return floor%2?['#dbeafe','#d1fae5']:['#d1fae5','#dbeafe'];if(floor>=2)return floor%2?['#ffedd5','#fef3c7']:['#fef3c7','#ffedd5'];return ['#ffe4e6','#f6cfda'];}
   function repairRoomPatch(ctx,w,xRatio,y,floor,patchW,patchH,alpha=1){const x=xRatio*w;ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle=floorPalette(floor)[0];ctx.beginPath();ctx.roundRect(x-patchW/2,y-patchH/2,patchW,patchH,Math.min(3,patchH*.14));ctx.fill();ctx.restore();}
   function canvasContext(canvas){const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return null;const d=Math.min(devicePixelRatio||1,2),w=Math.round(r.width*d),h=Math.round(r.height*d);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}const ctx=canvas.getContext('2d');ctx.setTransform(d,0,0,d,0,0);return{ctx,width:r.width,height:r.height};}
+  // The supplied illustration contains baked-in cats, passenger totals and parked lifts.
+  // Repaint only its room interiors so that live occupancy has exactly one source: the C++ state.
+  function drawCatlessRoomBackground(ctx,w,h,b){
+    const left=w*.052,right=b.railX,roomW=right-left,fh=b.floorH;
+    const palettes=Array.from({length:12},(_,i)=>floorPalette(i+1));
+    const rounded=(x,y,ww,hh,r,fill,stroke)=>{ctx.beginPath();ctx.roundRect(x,y,ww,hh,r);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=Math.max(.6,w*.00065);ctx.stroke();}};
+    const polygon=(points,fill)=>{ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);ctx.closePath();ctx.fillStyle=fill;ctx.fill();};
+    for(let floor=12;floor>=1;floor--){
+      const y=floorYAt(b,floor),top=y-fh*.50,bottom=y+fh*.49,pal=palettes[floor-1];
+      const wall=ctx.createLinearGradient(left,top,right,bottom);wall.addColorStop(0,pal[0]);wall.addColorStop(.54,pal[1]);wall.addColorStop(1,pal[0]);
+      ctx.fillStyle=wall;ctx.fillRect(left,top,roomW,bottom-top);
+      // Soft faceted wall panels, with no lettering, counters or passenger silhouettes.
+      polygon([[left+roomW*.04,top+fh*.08],[left+roomW*.34,top+fh*.08],[left+roomW*.29,top+fh*.32],[left+roomW*.05,top+fh*.35]],'rgba(255,255,255,.16)');
+      polygon([[left+roomW*.68,top+fh*.08],[right-roomW*.035,top+fh*.08],[right-roomW*.04,top+fh*.34],[left+roomW*.72,top+fh*.30]],'rgba(255,255,255,.10)');
+      // A window and cushioned cat bed make each empty room feel furnished but stay behind live cats.
+      const wx=left+roomW*.075,wy=top+fh*.105,ww=roomW*.155,wh=fh*.28;
+      rounded(wx,wy,ww,wh,Math.max(2,fh*.035),'#906744','#fff1d4');
+      const sky=ctx.createLinearGradient(wx,wy,wx+ww,wy+wh);sky.addColorStop(0,floor>=10?'#d9c7ed':floor>=6?'#b8dce1':'#d9e8df');sky.addColorStop(1,'#f6e7c7');
+      rounded(wx+Math.max(1,w*.002),wy+Math.max(1,h*.0015),ww-Math.max(2,w*.004),wh-Math.max(2,h*.003),Math.max(1,fh*.02),sky,null);
+      ctx.fillStyle='rgba(255,255,255,.40)';polygon([[wx+ww*.12,wy+wh*.08],[wx+ww*.32,wy+wh*.08],[wx+ww*.10,wy+wh*.75]],'rgba(255,255,255,.36)');
+      ctx.fillStyle='#9a7049';ctx.fillRect(wx+ww*.49,wy,Math.max(1,w*.0015),wh);ctx.fillRect(wx,wy+wh*.57,ww,Math.max(1,h*.0014));
+      const bedX=left+roomW*.31,bedY=y+fh*.23,bedW=roomW*.205,bedH=fh*.15;
+      rounded(bedX-w*.003,bedY+bedH*.48,bedW+w*.006,fh*.045,fh*.025,'rgba(100,69,45,.18)',null);
+      rounded(bedX,bedY,bedW,bedH,fh*.07,floor===1?'#c88077':floor>=10?'#b7a1ca':floor>=6?'#8eafa4':'#bd956c','#a87a52');
+      rounded(bedX+bedW*.12,bedY+bedH*.18,bedW*.76,bedH*.62,fh*.055,floor===1?'#efd3cb':floor>=10?'#e4d5ee':floor>=6?'#d1e2d7':'#ead4ad',null);
+      // A small bookcase, plant or scratch post adds detail without implying occupancy.
+      const decoX=left+roomW*(floor%3===0?.60:.55),decoY=top+fh*.16;
+      if(floor%3===0){
+        rounded(decoX,decoY,roomW*.095,fh*.35,fh*.025,'#986c49','#805a3e');
+        for(let row=0;row<3;row++){ctx.fillStyle='rgba(255,236,200,.62)';ctx.fillRect(decoX+roomW*.012,decoY+fh*(.105+row*.095),roomW*.071,Math.max(1,h*.001));
+          for(let book=0;book<4;book++){const bw=roomW*.011,bx=decoX+roomW*(.015+book*.0175),by=decoY+fh*(.045+row*.095);rounded(bx,by,bw,fh*.05,fh*.004,['#d58c74','#d5b66d','#85a99a','#829ab1'][(book+row)%4],null);}}
+      }else{
+        const potY=y+fh*.20,potX=decoX+roomW*.035,potW=roomW*.08;
+        polygon([[potX,potY],[potX+potW,potY],[potX+potW*.86,potY+fh*.16],[potX+potW*.14,potY+fh*.16]],floor>=10?'#a67c8e':'#b58066');
+        polygon([[potX+potW*.5,potY],[potX+potW*.17,potY-fh*.13],[potX+potW*.42,potY-fh*.05]],'#7a9b70');
+        polygon([[potX+potW*.5,potY],[potX+potW*.82,potY-fh*.17],[potX+potW*.61,potY-fh*.045]],'#89a979');
+        polygon([[potX+potW*.49,potY],[potX+potW*.48,potY-fh*.24],[potX+potW*.57,potY-fh*.08]],'#69885f');
+      }
+      // A quiet queue mat and call-button panel occupy the right room bay, never showing a count.
+      const matX=left+roomW*.65,matY=y+fh*.30,matW=roomW*.275,matH=fh*.075;
+      rounded(matX,matY,matW,matH,fh*.035,'rgba(160,126,89,.17)','rgba(128,92,58,.25)');
+      ctx.strokeStyle='rgba(126,91,58,.23)';ctx.lineWidth=Math.max(.6,w*.00055);
+      for(let stripe=1;stripe<=3;stripe++){ctx.beginPath();ctx.moveTo(matX+matW*stripe/4,matY+matH*.22);ctx.lineTo(matX+matW*stripe/4,matY+matH*.78);ctx.stroke();}
+      rounded(right-roomW*.052,y-fh*.25,roomW*.032,fh*.22,fh*.025,'#ead7b4','#a77b4f');
+      ctx.fillStyle='#92aa79';ctx.beginPath();ctx.arc(right-roomW*.036,y-fh*.145,Math.max(1.5,fh*.045),0,Math.PI*2);ctx.fill();
+      // Thick continuous shelves define the floor boundaries and keep the twelve levels aligned.
+      const shelfY=y+fh*.435;
+      ctx.fillStyle='rgba(96,64,41,.26)';ctx.fillRect(left,shelfY+fh*.038,roomW,fh*.035);
+      const shelf=ctx.createLinearGradient(left,shelfY,right,shelfY+fh*.085);shelf.addColorStop(0,'#b47d4e');shelf.addColorStop(.5,'#d6a46d');shelf.addColorStop(1,'#936443');ctx.fillStyle=shelf;ctx.fillRect(left,shelfY,roomW,fh*.075);
+      ctx.fillStyle='rgba(255,231,187,.58)';ctx.fillRect(left,shelfY,roomW,Math.max(1,h*.0018));
+    }
+    // Recreate the lobby entry as plain decor; no printed passenger data remains in the scene.
+    const lobbyY=floorYAt(b,1)+fh*.18;rounded(left+roomW*.43,lobbyY,roomW*.18,fh*.20,fh*.055,'#af635c','#885448');
+    rounded(left+roomW*.445,lobbyY+fh*.035,roomW*.15,fh*.12,fh*.035,'#edcabb',null);
+    ctx.fillStyle='#fff0db';ctx.font='700 '+Math.max(6,Math.min(9,w*.009))+'px Georgia,serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('WELCOME',left+roomW*.52,lobbyY+fh*.095);
+    // Cover source-art silhouettes and labels on the frame edge, outside the live floor rows.
+    const plinth=ctx.createLinearGradient(0,h*.974,0,h);plinth.addColorStop(0,'#98714e');plinth.addColorStop(.24,'#d5b184');plinth.addColorStop(1,'#805a3e');ctx.fillStyle=plinth;ctx.fillRect(0,h*.974,w,h*.026);ctx.fillStyle='rgba(255,238,208,.72)';ctx.fillRect(0,h*.974,w,Math.max(1,h*.002));
+  }
   function drawReferenceBuildingArt(ctx,w,h,b){
     ctx.clearRect(0,0,w,h);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(buildingReference,0,0,w,h);
-    const laneW=b.railW/3,repairs=[[0,3],[0,1],[1,7],[1,10],[2,9]];
-    // The reference artwork contains parked, illustrated cars; patch just those bays so only the live C++ cars remain.
-    for(const[lane,floor]of repairs){const x=b.railX+lane*laneW,y=floorYAt(b,floor),left=x+laneW*.09,top=y-b.floorH*.43,cw=laneW*.82,ch=b.floorH*1.02;
-      const palette=[['#b76845','#d9935e','#884930'],['#4c88ac','#78b5d7','#376681'],['#b49137','#e0c15a','#7c682a']][lane];
-      const fill=ctx.createLinearGradient(left,top,left+cw,top+ch);fill.addColorStop(0,palette[0]);fill.addColorStop(.48,palette[1]);fill.addColorStop(1,palette[2]);
-      ctx.save();ctx.fillStyle=fill;ctx.strokeStyle='rgba(77,58,39,.75)';ctx.lineWidth=Math.max(1,w*.001);ctx.beginPath();ctx.roundRect(left,top,cw,ch,Math.max(3,w*.004));ctx.fill();ctx.stroke();
-      ctx.fillStyle='rgba(255,239,200,.18)';ctx.fillRect(left+cw*.13,top+ch*.12,cw*.74,ch*.56);ctx.fillStyle='rgba(74,59,43,.45)';ctx.fillRect(left+cw*.07,top+ch*.78,cw*.86,ch*.1);
-      ctx.fillStyle='rgba(255,242,203,.82)';ctx.fillRect(left+cw*.07,top+ch*.08,Math.max(1,w*.001),ch*.67);ctx.fillRect(left+cw*.92,top+ch*.08,Math.max(1,w*.001),ch*.67);ctx.restore();
+    drawCatlessRoomBackground(ctx,w,h,b);
+    const laneW=b.railW/3,shaftTop=h*.115,shaftBottom=h*.975,shaftHeight=shaftBottom-shaftTop;
+    const metals=[['#a95e3f','#dc9166','#784632'],['#467fa0','#75b8d5','#315b75'],['#a98d37','#e0c453','#756126']];
+    // Replace the illustration's parked cars and stale cabin signs with three clear, empty shafts.
+    ctx.save();ctx.fillStyle='#594d3c';ctx.fillRect(b.railX,shaftTop,b.railW,shaftHeight);
+    for(let lane=0;lane<3;lane++){
+      const x=b.railX+lane*laneW+2,sw=laneW-4,p=metals[lane],gradient=ctx.createLinearGradient(x,shaftTop,x+sw,shaftTop+shaftHeight);
+      gradient.addColorStop(0,p[0]);gradient.addColorStop(.22,p[1]);gradient.addColorStop(.5,p[0]);gradient.addColorStop(.78,p[1]);gradient.addColorStop(1,p[2]);
+      ctx.fillStyle=gradient;ctx.fillRect(x,shaftTop,sw,shaftHeight);
+      ctx.fillStyle='rgba(255,255,255,.13)';ctx.beginPath();ctx.moveTo(x+sw*.12,shaftTop);ctx.lineTo(x+sw*.28,shaftTop);ctx.lineTo(x+sw*.28,shaftBottom);ctx.lineTo(x+sw*.12,shaftBottom);ctx.fill();
+      ctx.fillStyle='rgba(47,44,37,.24)';ctx.fillRect(x+sw*.73,shaftTop,sw*.18,shaftHeight);
+      for(const q of [.12,.22,.76,.86]){ctx.fillStyle=q<.3?'rgba(74,57,42,.76)':'rgba(255,239,199,.68)';ctx.fillRect(x+sw*q,shaftTop,Math.max(1,w*.0011),shaftHeight);}
+      for(let floor=1;floor<=12;floor++){
+        const y=floorYAt(b,floor);ctx.fillStyle='rgba(73,57,43,.38)';ctx.fillRect(x,y-b.floorH*.035,sw,b.floorH*.07);
+        ctx.fillStyle='rgba(255,234,188,.8)';ctx.fillRect(x+sw*.035,y-b.floorH*.012,sw*.045,Math.max(1.5,b.floorH*.024));
+      }
+      for(let mark=0;mark<4;mark++){
+        const px=x+sw*(.43+(mark%2)*.18),py=shaftTop+shaftHeight*(.17+mark*.19),r=Math.max(1.2,w*.0022);
+        ctx.fillStyle='rgba(255,245,220,.22)';ctx.beginPath();ctx.arc(px,py,r*2.8,0,Math.PI*2);ctx.fill();ctx.fillStyle='rgba(255,238,195,.5)';ctx.beginPath();ctx.arc(px,py,r,0,Math.PI*2);ctx.fill();
+      }
     }
+    ctx.restore();
     // Replace the artwork's inconsistent floor badge lettering with the simulation's exact 1–9, A, B, C labels.
     for(let floor=1;floor<=12;floor++){const y=floorYAt(b,floor),x=w*.029,rx=w*.018,ry=b.floorH*.28;ctx.save();ctx.fillStyle='rgba(112,79,53,.2)';ctx.beginPath();ctx.ellipse(x,y+ry*.06,rx*1.08,ry*1.08,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=['#ed9c91','#e6ad62','#9cafbd','#e1b7c5','#d9a16d','#97b1bd','#d5b477','#e9946d','#b9a28d','#dc896e','#91a87f','#df9868'][floor-1];ctx.beginPath();ctx.moveTo(x-rx*.8,y-ry*.55);ctx.lineTo(x,y-ry);ctx.lineTo(x+rx*.8,y-ry*.55);ctx.lineTo(x+rx,y);ctx.lineTo(x+rx*.8,y+ry*.55);ctx.lineTo(x,y+ry);ctx.lineTo(x-rx*.8,y+ry*.55);ctx.lineTo(x-rx,y);ctx.closePath();ctx.fill();ctx.strokeStyle='rgba(96,68,45,.52)';ctx.lineWidth=Math.max(.7,w*.0007);ctx.stroke();ctx.fillStyle='#fff8eb';ctx.font='800 '+Math.max(8,Math.min(12,b.floorH*.34))+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(safeFloor(floor),x,y);ctx.restore();}
   }
@@ -327,19 +398,15 @@
     ctx.save();ctx.font='700 '+Math.max(5.2,Math.min(7,laneW*.15))+'px sans-serif';const tagW=Math.min(laneW*.99,ctx.measureText(text).width+8),tagH=Math.max(8,floorH*.22);ctx.shadowColor='rgba(66,44,29,.25)';ctx.shadowBlur=3;ctx.shadowOffsetY=1;ctx.fillStyle='#68452f';ctx.strokeStyle='#d0a267';ctx.lineWidth=.8;ctx.beginPath();ctx.roundRect(x-tagW/2,labelY-tagH/2,tagW,tagH,3);ctx.fill();ctx.stroke();ctx.shadowColor='transparent';ctx.fillStyle='#fff1d2';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,x,labelY,tagW-4);ctx.restore();
   }
   function drawQueuePill(ctx,x,y,label,color,kind='wait'){ctx.save();const isWait=kind==='wait',fontSize=isWait?Math.max(12,Math.min(17,ctx.canvas.clientWidth*.014)):6;ctx.font=`${isWait?'800':'600'} ${fontSize}px sans-serif`;const padX=isWait?Math.max(9,fontSize*.72):3,padY=isWait?Math.max(5,fontSize*.48):1,width=Math.max(isWait?48:18,ctx.measureText(label).width+padX*2),height=Math.max(isWait?27:9,fontSize+padY*2);ctx.shadowColor='rgba(72,49,33,.25)';ctx.shadowBlur=isWait?3:0;ctx.shadowOffsetY=isWait?1:0;ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x-width/2,y-height/2,width,height,height/2);ctx.fill();ctx.shadowColor='transparent';if(isWait){ctx.strokeStyle='rgba(255,255,255,.96)';ctx.lineWidth=2;ctx.stroke();}const isRed=color==='#e97972',isGreen=color==='#76ad79';ctx.fillStyle=isWait?(isGreen||isRed?'#fffdf4':'#533b24'):'#554536';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,x,y+.3);ctx.restore();}
-  function drawFloorCount(ctx,x,y,label,count,tone){if(!count)return;ctx.save();ctx.font='600 6px sans-serif';const text=label+count,width=ctx.measureText(text).width+6;ctx.fillStyle=tone;ctx.globalAlpha=.9;ctx.beginPath();ctx.roundRect(x-width/2,y-4.5,width,9,4.5);ctx.fill();ctx.fillStyle='#74573e';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,x,y);ctx.restore();}
   function drawBuilding(now=performance.now()){
     const canvas=$('lift-canvas');if(!canvas||!core)return;const surface=canvasContext(canvas);if(!surface)return;const{ctx,width:w,height:h}=surface,b=buildingLayout(w,h),ys=floorCoordinates(b),fh=b.floorH,laneW=b.railW/3;ctx.clearRect(0,0,w,h);
     for(let lane=0;lane<3;lane++)for(let floor=1;floor<=12;floor++){if(lCall('get_position',lane)!==floor||lCall('get_stage',lane)!==2)continue;const x=b.railX+lane*laneW,y=floorYAt(b,floor),glow=ctx.createRadialGradient(x+laneW*.5,y,1,x+laneW*.5,y,laneW*.65);glow.addColorStop(0,'rgba(255,219,128,.55)');glow.addColorStop(1,'rgba(255,219,128,0)');ctx.fillStyle=glow;ctx.fillRect(x,y-fh*.48,laneW,fh*.96);ctx.save();ctx.shadowColor='#ffe09a';ctx.shadowBlur=9;ctx.strokeStyle='rgba(255,225,155,.86)';ctx.lineWidth=Math.max(1,w*.002);ctx.strokeRect(x+laneW*.035,y-fh*.44,laneW*.93,fh*.88);ctx.restore();}
     for(let f=1;f<=12;f++){
       const y=ys[f-1],rest=lCall('get_floor_count',f,1),waiting=lCall('get_floor_count',f,0);
-      drawFloorCount(ctx,b.restX+b.restW*.86,y-fh*.28,'休',rest,'#f0dfc1');drawFloorCount(ctx,b.waitX+b.waitW*.82,y-fh*.28,'等',waiting,'#e9e2cb');
       const restShown=Math.min(rest,2),catSize=Math.min(34,fh*.54),restX=b.restX+b.restW*.57;
       for(let j=0;j<restShown;j++){const x=restX+j*catSize*.92,py=y+fh*.17;drawMochiCat(ctx,x,py,catSize,lCall('get_floor_resident_id',f,j),true);}
-      if(rest>restShown)drawQueuePill(ctx,b.restX+b.restW*.88,y+fh*.19,'+'+(rest-restShown),'#efe0c7');
       const shown=Math.min(waiting,3),queueCatSize=Math.min(33,fh*.49),slot=b.waitW*.23,startX=b.waitX+b.waitW*.12;
       for(let j=0;j<shown;j++){const id=lCall('get_wait_id',f,j),dest=lCall('get_wait_dest',f,j),age=lCall('get_wait_age',f,j),x=startX+j*slot+queueCatSize*.45,py=y+fh*.18,tone=age<4?'#76ad79':age<10?'#e9bd55':'#e97972';drawMochiCat(ctx,x,py,queueCatSize,id,false);drawQueuePill(ctx,x,y-fh*.31,(dest>f?'↑':'↓')+safeFloor(dest)+'F',tone,'wait');}
-      if(waiting>shown)drawQueuePill(ctx,b.waitX+b.waitW*.88,y+fh*.18,'+'+(waiting-shown),'#eadbbf');
     }
     for(let lane=0;lane<3;lane++){const floor=lCall('get_position',lane),direction=lCall('get_dir',lane),target=lCall('get_target',lane);let track=liftVisual[lane];if(!track)liftVisual[lane]=track={from:floor,to:floor,started:now,duration:0};if(track.to!==floor){track.from=track.to;track.to=floor;track.started=now;track.duration=lCall('get_stage',lane)===1&&!reducedMotion.matches?Math.min(360,360/lCall('get_speed')):0;}const t=track.duration?Math.max(0,Math.min(1,(now-track.started)/track.duration)):1,eased=t*t*(3-2*t);if(t>=1)track.duration=0;const visualFloor=track.from+(track.to-track.from)*eased,x=b.railX+(lane+.5)*laneW,cy=floorYAt(b,visualFloor);drawCar(ctx,x,cy,lane,floor,direction,target,now,laneW,fh,visualFloor);}
     buildingNeedsPaint=liftVisual.some((track,lane)=>track&&(track.duration>0||track.to!==lCall('get_position',lane)));
