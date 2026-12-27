@@ -135,6 +135,7 @@
   function floorYAt(b,f){return b.top+(12.5-Math.max(1,Math.min(12,f)))*b.floorH;}
   function floorPalette(floor){if(floor>=10)return ['#e9d5ff','#fce7f3'];if(floor>=6)return floor%2?['#dbeafe','#d1fae5']:['#d1fae5','#dbeafe'];if(floor>=2)return floor%2?['#ffedd5','#fef3c7']:['#fef3c7','#ffedd5'];return ['#ffe4e6','#f6cfda'];}
   function repairRoomPatch(ctx,w,xRatio,y,floor,patchW,patchH,alpha=1){const x=xRatio*w;ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle=floorPalette(floor)[0];ctx.beginPath();ctx.roundRect(x-patchW/2,y-patchH/2,patchW,patchH,Math.min(3,patchH*.14));ctx.fill();ctx.restore();}
+  function drawStaticCatPatch(ctx,x,y,width,height,color,pillow=false){ctx.save();if(pillow){ctx.shadowColor='rgba(105,73,49,.12)';ctx.shadowBlur=Math.max(1,height*.1);ctx.shadowOffsetY=Math.max(.5,height*.05);ctx.fillStyle=color;ctx.strokeStyle='rgba(133,98,70,.42)';ctx.lineWidth=Math.max(.7,height*.04);ctx.beginPath();ctx.roundRect(x-width/2,y-height/2,width,height,height*.34);ctx.fill();ctx.stroke();ctx.shadowColor='transparent';ctx.strokeStyle='rgba(255,250,235,.7)';ctx.lineWidth=Math.max(.5,height*.025);ctx.beginPath();ctx.roundRect(x-width*.4,y-height*.31,width*.8,height*.62,height*.26);ctx.stroke();ctx.restore();return;}const scale=ctx.canvas.width/Math.max(1,ctx.canvas.clientWidth),cx=Math.round(x*scale),cy=Math.round(y*scale),iw=Math.max(1,Math.round(width*scale)),ih=Math.max(1,Math.round(height*scale));let fill=color;try{const sample=(sx,sy)=>Array.from(ctx.getImageData(Math.max(0,Math.min(ctx.canvas.width-1,sx)),Math.max(0,Math.min(ctx.canvas.height-1,sy)),1,1).data);const L=sample(cx-Math.round(iw*.7),cy),R=sample(cx+Math.round(iw*.7),cy);fill='rgb('+[0,1,2].map(i=>Math.round((L[i]+R[i])/2)).join(',')+')';}catch{}ctx.fillStyle=fill;ctx.globalAlpha=.97;ctx.beginPath();ctx.roundRect(x-width/2,y-height/2,width,height,Math.min(2.5,height*.08));ctx.fill();ctx.restore();}
   function canvasContext(canvas){const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return null;const d=Math.min(devicePixelRatio||1,2),w=Math.round(r.width*d),h=Math.round(r.height*d);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}const ctx=canvas.getContext('2d');ctx.setTransform(d,0,0,d,0,0);return{ctx,width:r.width,height:r.height};}
   function drawBuildingArt(){
     const canvas=$('lift-art-canvas');if(!canvas)return;const surface=canvasContext(canvas);if(!surface)return;
@@ -149,9 +150,30 @@
       const wash=ctx.createLinearGradient(w*.03,topEdge,w*.68,topEdge+height);wash.addColorStop(0,pair[0]);wash.addColorStop(1,pair[1]);ctx.save();ctx.globalAlpha=opacity;ctx.fillStyle=wash;ctx.fillRect(w*.03,topEdge,w*.65,height);ctx.restore();
       if(floor>=10){ctx.save();ctx.globalAlpha=.38;ctx.fillStyle='#fffdf8';for(let star=0;star<4;star++){const sx=w*(.11+star*.17+(floor%2)*.035),sy=topEdge+height*(.27+(star%2)*.42);ctx.beginPath();ctx.arc(sx,sy,Math.max(1,w*.0018),0,Math.PI*2);ctx.fill();}ctx.restore();}
     }
-    // A small wooden lobby mat naturally covers the source illustration's oversized
-    // 1F cat without leaving the stark white repair blocks from the earlier masks.
-    {const y=floorYAt(b,1),x=w*.065,matW=w*.245,matH=fh*.98,matY=y-fh*.61;ctx.save();ctx.fillStyle='#bd795d';ctx.strokeStyle='#895744';ctx.lineWidth=Math.max(1,w*.001);ctx.beginPath();ctx.roundRect(x,matY,matW,matH,matH*.15);ctx.fill();ctx.stroke();ctx.strokeStyle='rgba(255,228,196,.68)';ctx.lineWidth=Math.max(.7,w*.0007);ctx.beginPath();ctx.roundRect(x+matW*.055,matY+matH*.1,matW*.89,matH*.8,matH*.12);ctx.stroke();ctx.restore();}
+    // Cover every illustrated static cat in the room. Bed cats get matching
+    // cushion patches; cats printed on open shelves get small wall/floor insets.
+    // Positions are measured in the 1265 × 920 source image, keeping the fixes
+    // aligned when the responsive canvas changes size.
+    const sx=w/1265,sy=h/920;
+    const staticCats=[
+      // Bed illustrations: replace the painted cats with small matching cushions.
+      [130,132,36,19,'#edc7c2'],[130,204,36,19,'#ead5ce'],[130,276,36,19,'#d3dfc8'],
+      [130,347,36,19,'#d9e2dc'],[130,419,36,19,'#d9e3dc'],[130,491,36,19,'#edc9d1'],
+      [130,562,36,19,'#c8e1e8'],[130,634,36,19,'#d5e6e7'],[130,706,36,19,'#edd1c4'],
+      [130,778,36,19,'#ddc9ea'],[130,850,36,19,'#d9c8ea'],
+      // Printed cats on shelves and in the waiting area.
+      [241,204,66,44,'#f0dfc8'],[495,337,74,34,'#f0dfc8'],[582,337,69,34,'#f0dfc8'],[706,337,72,34,'#f0dfc8'],
+      [542,409,124,42,'#f0dfc8'],[724,409,78,36,'#f0dfc8'],
+      [239,480,70,44,'#f0dfc8'],[343,480,76,40,'#f0dfc8'],
+      [582,552,70,37,'#f0dfc8'],[684,552,73,36,'#f0dfc8'],
+      [239,625,70,44,'#f0dfc8'],[503,625,72,36,'#f0dfc8'],[694,625,76,34,'#f0dfc8'],
+      [239,697,70,44,'#f0dfc8'],[590,697,71,36,'#f0dfc8'],[719,697,74,35,'#f0dfc8'],
+      [239,768,70,44,'#f0dfc8'],[351,768,72,36,'#f0dfc8'],[725,768,82,34,'#f0dfc8'],
+      [733,813,83,35,'#f0dfc8'],[350,871,50,27,'#f0dfc8'],[252,869,58,29,'#f0dfc8'],[350,871,52,27,'#f0dfc8']
+    ];
+    for(let i=0;i<staticCats.length;i++){const [px,py,pw,ph,color]=staticCats[i];drawStaticCatPatch(ctx,px*sx,py*sy,pw*sx,ph*sy,color,i<11);}
+    // Erase the printed rest/wait numerals so these labels only appear when live.
+    for(const py of [109,178,244,312,382,453,525,595,666,737,774,843])for(const px of [244,638])drawStaticCatPatch(ctx,px*sx,py*sy,34*sx,15*sy,'#f0dfc8');
     // Preserve the supplied room illustration; replace only its printed elevator cars.
     const shaftLeft=w*.69,shaftRight=w*.976,top=h*.025,bottom=h*.977,laneW=(shaftRight-shaftLeft)/3;
     const shaft=ctx.createLinearGradient(shaftLeft,0,shaftRight,0);shaft.addColorStop(0,'#8c6548');shaft.addColorStop(.055,'#f3e4c9');shaft.addColorStop(.95,'#efe0c2');shaft.addColorStop(1,'#8b6243');ctx.fillStyle=shaft;ctx.fillRect(shaftLeft,top,shaftRight-shaftLeft,bottom-top);
@@ -162,7 +184,7 @@
     ctx.strokeStyle='#87684b';ctx.lineWidth=Math.max(1.2,w*.002);ctx.strokeRect(shaftLeft,top,shaftRight-shaftLeft,bottom-top);
     for(let lane=0;lane<3;lane++){const cx=shaftLeft+(lane+.5)*laneW;ctx.fillStyle='#fff6e5';ctx.strokeStyle=colors[lane];ctx.lineWidth=Math.max(1,w*.0016);ctx.beginPath();ctx.roundRect(cx-laneW*.32,h*.035,laneW*.64,h*.038,h*.012);ctx.fill();ctx.stroke();ctx.fillStyle='#654b37';ctx.font='800 '+Math.max(7,Math.min(10,w*.012))+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('E'+(lane+1),cx,h*.054);}
     // Replace the illustration's misspelled lobby-carpet lettering with a clean sign.
-    const carpetX=w*.304,carpetY=h*.942,carpetW=w*.154,carpetH=h*.029;ctx.fillStyle='#d8886d';ctx.strokeStyle='#a85e50';ctx.lineWidth=Math.max(.8,w*.001);ctx.beginPath();ctx.moveTo(carpetX,carpetY+carpetH*.35);ctx.lineTo(carpetX+w*.012,carpetY);ctx.lineTo(carpetX+carpetW-w*.012,carpetY);ctx.lineTo(carpetX+carpetW,carpetY+carpetH*.35);ctx.lineTo(carpetX+carpetW-w*.012,carpetY+carpetH);ctx.lineTo(carpetX+w*.012,carpetY+carpetH);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#fff1d6';ctx.font='700 '+Math.max(5,Math.min(8,w*.009))+'px Georgia,serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('WELCOME',carpetX+carpetW*.5,carpetY+carpetH*.54);
+    const carpetX=w*.381,carpetY=h*.954,carpetW=w*.154,carpetH=h*.029;ctx.fillStyle='#d8886d';ctx.strokeStyle='#a85e50';ctx.lineWidth=Math.max(.8,w*.001);ctx.beginPath();ctx.moveTo(carpetX-carpetW*.5,carpetY+carpetH*.3);ctx.lineTo(carpetX-carpetW*.46,carpetY-carpetH*.5);ctx.lineTo(carpetX+carpetW*.46,carpetY-carpetH*.5);ctx.lineTo(carpetX+carpetW*.5,carpetY+carpetH*.3);ctx.lineTo(carpetX+carpetW*.46,carpetY+carpetH*.5);ctx.lineTo(carpetX-carpetW*.46,carpetY+carpetH*.5);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#fff1d6';ctx.font='700 '+Math.max(5,Math.min(8,w*.009))+'px Georgia,serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('WELCOME',carpetX,carpetY);
     // Repaint the illustration's floor badges so every displayed floor is accurate.
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='800 '+Math.max(8,Math.min(12,fh*.34))+'px sans-serif';
     for(let floor=1;floor<=12;floor++){const y=floorYAt(b,floor),x=w*.029,rx=w*.018,ry=fh*.28;ctx.fillStyle=['#ed9c91','#e6ad62','#9cafbd','#e1b7c5','#d9a16d','#97b1bd','#d5b477','#e9946d','#b9a28d','#dc896e','#91a87f','#df9868'][floor-1];ctx.strokeStyle='rgba(106,75,54,.72)';ctx.lineWidth=1.1;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#fff7e7';ctx.fillText(safeFloor(floor),x,y+.4);}
@@ -178,7 +200,7 @@
     const stage=lCall('get_stage',lane),status=stage===0?'待命':stage===1?'行駛中':stage===2?'停靠中':'召回中',labelY=y+height*.5+Math.max(3,floorH*.08),text=safeFloor(floor)+'F '+(direction>0?'▲':direction<0?'▼':'·')+' '+status;
     ctx.save();ctx.font='700 '+Math.max(5.2,Math.min(7,laneW*.15))+'px sans-serif';const tagW=Math.min(laneW*.99,ctx.measureText(text).width+8),tagH=Math.max(8,floorH*.22);ctx.shadowColor='rgba(66,44,29,.25)';ctx.shadowBlur=3;ctx.shadowOffsetY=1;ctx.fillStyle='#68452f';ctx.strokeStyle='#d0a267';ctx.lineWidth=.8;ctx.beginPath();ctx.roundRect(x-tagW/2,labelY-tagH/2,tagW,tagH,3);ctx.fill();ctx.stroke();ctx.shadowColor='transparent';ctx.fillStyle='#fff1d2';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,x,labelY,tagW-4);ctx.restore();
   }
-  function drawQueuePill(ctx,x,y,label,color){ctx.save();ctx.font='600 6px sans-serif';const width=Math.max(18,ctx.measureText(label).width+7),height=9;ctx.globalAlpha=.94;ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x-width/2,y-height/2,width,height,4.5);ctx.fill();ctx.fillStyle='#554536';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,x,y+.2);ctx.restore();}
+  function drawQueuePill(ctx,x,y,label,color,kind='wait'){ctx.save();const isWait=kind==='wait',fontSize=isWait?Math.max(12,Math.min(17,ctx.canvas.clientWidth*.014)):6;ctx.font=`${isWait?'800':'600'} ${fontSize}px sans-serif`;const padX=isWait?Math.max(9,fontSize*.72):3,padY=isWait?Math.max(5,fontSize*.48):1,width=Math.max(isWait?48:18,ctx.measureText(label).width+padX*2),height=Math.max(isWait?27:9,fontSize+padY*2);ctx.shadowColor='rgba(72,49,33,.25)';ctx.shadowBlur=isWait?3:0;ctx.shadowOffsetY=isWait?1:0;ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x-width/2,y-height/2,width,height,height/2);ctx.fill();ctx.shadowColor='transparent';if(isWait){ctx.strokeStyle='rgba(255,255,255,.96)';ctx.lineWidth=2;ctx.stroke();}const isRed=color==='#e97972',isGreen=color==='#76ad79';ctx.fillStyle=isWait?(isGreen||isRed?'#fffdf4':'#533b24'):'#554536';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,x,y+.3);ctx.restore();}
   function drawFloorCount(ctx,x,y,label,count,tone){if(!count)return;ctx.save();ctx.font='600 6px sans-serif';const text=label+count,width=ctx.measureText(text).width+6;ctx.fillStyle=tone;ctx.globalAlpha=.9;ctx.beginPath();ctx.roundRect(x-width/2,y-4.5,width,9,4.5);ctx.fill();ctx.fillStyle='#74573e';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,x,y);ctx.restore();}
   function drawBuilding(now=performance.now()){
     const canvas=$('lift-canvas');if(!canvas||!core)return;const surface=canvasContext(canvas);if(!surface)return;const{ctx,width:w,height:h}=surface,b=buildingLayout(w,h),ys=floorCoordinates(b),fh=b.floorH,laneW=b.railW/3;ctx.clearRect(0,0,w,h);
@@ -190,7 +212,7 @@
       for(let j=0;j<restShown;j++){const x=restX+j*catSize*.92,py=y+fh*.17;drawMochiCat(ctx,x,py,catSize,lCall('get_floor_resident_id',f,j),true);}
       if(rest>restShown)drawQueuePill(ctx,b.restX+b.restW*.88,y+fh*.19,'+'+(rest-restShown),'#efe0c7');
       const shown=Math.min(waiting,3),queueCatSize=Math.min(22,fh*.48),slot=b.waitW*.23,startX=b.waitX+b.waitW*.12;
-      for(let j=0;j<shown;j++){const id=lCall('get_wait_id',f,j),dest=lCall('get_wait_dest',f,j),age=lCall('get_wait_age',f,j),x=startX+j*slot+queueCatSize*.45,py=y+fh*.18,tone=age<4?'#cfe0c8':age<10?'#e9d59e':'#dfa89b';drawMochiCat(ctx,x,py,queueCatSize,id,false);drawQueuePill(ctx,x,y-fh*.22,(dest>f?'↑':'↓')+safeFloor(dest)+'F',tone);}
+      for(let j=0;j<shown;j++){const id=lCall('get_wait_id',f,j),dest=lCall('get_wait_dest',f,j),age=lCall('get_wait_age',f,j),x=startX+j*slot+queueCatSize*.45,py=y+fh*.18,tone=age<4?'#76ad79':age<10?'#e9bd55':'#e97972';drawMochiCat(ctx,x,py,queueCatSize,id,false);drawQueuePill(ctx,x,y-fh*.31,(dest>f?'↑':'↓')+safeFloor(dest)+'F',tone,'wait');}
       if(waiting>shown)drawQueuePill(ctx,b.waitX+b.waitW*.88,y+fh*.18,'+'+(waiting-shown),'#eadbbf');
     }
     for(let lane=0;lane<3;lane++){const floor=lCall('get_position',lane),direction=lCall('get_dir',lane),target=lCall('get_target',lane);let track=liftVisual[lane];if(!track)liftVisual[lane]=track={from:floor,to:floor,started:now,duration:0};if(track.to!==floor){track.from=track.to;track.to=floor;track.started=now;track.duration=lCall('get_stage',lane)===1&&!reducedMotion.matches?Math.min(360,360/lCall('get_speed')):0;}const t=track.duration?Math.max(0,Math.min(1,(now-track.started)/track.duration)):1,eased=t*t*(3-2*t);if(t>=1)track.duration=0;const visualFloor=track.from+(track.to-track.from)*eased,x=b.railX+(lane+.5)*laneW,cy=floorYAt(b,visualFloor);drawCar(ctx,x,cy,lane,floor,direction,target,now,laneW,fh,visualFloor);}
