@@ -29,6 +29,7 @@ struct Event{int kind=0,a=0,b=0,c=0,t=0;};Event ecoEvents[12];int ecoEventCount=
 int ecoTime=0,plants=0,consumers=0,births=0,eaten=0,starved=0,ecologicalFlash=0;
 int ecoTerminal=0,ecoRunning=0,ecoSpeed=1,ecoInitialP=400,ecoInitialC=140;uint32_t nextBioToken=1;
 int warmupLeft=0,coldLeft=0;
+int ecoVariantsEnabled=1;
 int gridEnabled=1,symbolsEnabled=0;
 int ecoOrder[CELLS],plantOrder[CELLS],consumerOrder[CELLS];uint32_t ecoOrderToken[CELLS],plantOrderToken[CELLS],consumerOrderToken[CELLS];int plantOrderCount=0,consumerOrderCount=0;
 struct Person{int id,origin,dest,state,floor,waitSince,waitTotal,stay,departWait,journeys,type,weight;};
@@ -45,7 +46,7 @@ void ecoEvent(int k,int a,int b,int c=0){if(ecoEventCount==12){for(int i=1;i<12;
 void liftEvent(int k,int a,int b,int c=0){if(liftEventCount==24){for(int i=1;i<24;i++)liftEvents[i-1]=liftEvents[i];liftEventCount--;liftEventsDropped++;}liftEvents[liftEventCount++]={k,a,b,c,liftTime};}
 int neighbors(int i,int out[8]){int r=i/COLS,c=i%COLS,n=0;for(int dr=-1;dr<=1;dr++)for(int dc=-1;dc<=1;dc++){if(!dr&&!dc)continue;int rr=r+dr,cc=c+dc;if(rr>=0&&rr<ROWS&&cc>=0&&cc<COLS)out[n++]=rr*COLS+cc;}return n;}
 int emptyNeighbors(int i,int out[8]){int all[8],n=neighbors(i,all),m=0;for(int j=0;j<n;j++)if(!world[all[j]].type)out[m++]=all[j];return m;}
-int newVariant(int type){return random(100)<5?(type==PLANT?1:2):0;}
+int newVariant(int type){return ecoVariantsEnabled&&random(100)<1?(type==PLANT?1:2):0;}
 int placeVariant(int type,int variant){if(plants+consumers>=CELLS)return-1;int start=random(CELLS);for(int k=0;k<CELLS;k++){int i=(start+k)%CELLS;if(!world[i].type){Cell v{};v.type=uint8_t(type);v.variant=uint8_t(variant);v.token=nextBioToken++;world[i]=v;if(type==PLANT)plants++;else consumers++;return i;}}return-1;}
 int place(int type){return placeVariant(type,0);}
 void countBadge(int type,int length){ecoBadgeCount[type]++;ecoBadgeUntil[type]=length;}
@@ -98,6 +99,8 @@ int eco_get_speed(){return ecoSpeed;}int eco_get_running(){return ecoRunning;}in
 int eco_add(int type,int n){int done=0;while(done<n&&place(type))done++;if(done){ecoTerminal=0;ecoEvent(11,type,done);}return done;}
 int eco_click(int index,int type){if(index<0||index>=CELLS||world[index].type)return 0;if(type==11||type==22){int variant=type==11?1:2;Cell v{};v.type=uint8_t(variant==1?PLANT:CONSUMER);v.variant=uint8_t(variant);v.token=nextBioToken++;world[index]=v;if(variant==1)plants++;else consumers++;ecoTerminal=0;ecoEvent(variant==1?19:20,index/COLS,index%COLS,variant);return 1;}Cell v{};v.type=uint8_t(type);v.token=nextBioToken++;world[index]=v;if(type==PLANT)plants++;else consumers++;ecoTerminal=0;ecoEvent(11,type,1);return 1;}
 int eco_add_variant(int variant){return addEcoVariant(variant);}
+void eco_set_variants_enabled(int enabled){ecoVariantsEnabled=enabled!=0;}
+int eco_get_variants_enabled(){return ecoVariantsEnabled;}
 void lift_reset(int scenario){resetLift(scenario);}
 void lift_toggle(){liftRunning=!liftRunning;}void lift_step(){stepLift();}void lift_set_speed(int s){liftSpeed=max(1,min(10,s));}int lift_get_speed(){return liftSpeed;}int lift_get_running(){return liftRunning;}int lift_get_time(){return liftTime;}
 int lift_get_total(){return peopleCount;}int lift_get_waiting(){int n=0;for(int f=1;f<=FLOORS;f++)n+=qSize[f];return n;}int lift_get_riding(){int n=0;for(int l=0;l<LIFTS;l++)n+=lifts[l].capacity;return n;}int lift_get_staying(){return max(0,peopleCount-lift_get_waiting()-lift_get_riding());}int lift_get_boards(){return boards;}int lift_get_total_wait(){return totalWait;}int lift_get_departed(){return departed;}int lift_get_average_wait(){return boards?totalWait/boards:0;}int lift_get_average_wait_x10(){return boards?totalWait*10/boards:0;}int lift_get_departed_average(){return departed?departWaitSum/departed:0;}int lift_get_floor_count(int f,int kind){if(f<1||f>FLOORS)return 0;return kind==0?qSize[f]:residentCount(f);}int lift_get_auto(){return autoFlow;}void lift_set_auto(int v){autoFlow=v!=0;}int lift_rescue(int l){return rescueLift(l);}int lift_add(int from,int dest,int randomDest,int type){return addPassenger(from,dest,randomDest,type);}int lift_add_auto(int dest,int randomDest){int kind=random(100);return addPassenger(1,dest,randomDest,kind<8?1:kind<18?2:0);}int lift_remove(){for(int f=1;f<=FLOORS;f++)if(qSize[f]){int ix=queues[f][0],id=people[ix].id,floor=people[ix].floor;if(removePassenger(id)){peopleCount--;liftEvent(9,floor,1);refreshCalls();return 1;}}for(int i=0;i<personSlots;i++)if(people[i].state==0){int floor=people[i].floor,id=people[i].id;if(removePassenger(id)){peopleCount--;liftEvent(9,floor,1);return 1;}}return 0;}
