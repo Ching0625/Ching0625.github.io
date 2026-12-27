@@ -8,6 +8,9 @@
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const liftVisual = [null, null, null];
   let buildingArtKey = '', buildingArtPending = false;
+  const buildingReference = new Image();
+  buildingReference.src = './assets/cat-building-bg.png';
+  buildingReference.addEventListener('load', () => { buildingArtKey = ''; if (current === 'lift' && core) drawBuildingArt(); });
 
   function catCoatById(id){const palette=[{fur:'#efaa57',patch:'#b86732',iris:'#85a54a'},{fur:'#f6eee1',patch:'#d18b56',iris:'#a6a945'},{fur:'#373437',patch:'#141418',iris:'#c8ad58'},{fur:'#fffaf0',patch:'#d6d0c4',iris:'#a6a945'},{fur:'#eee9df',patch:'#222126',iris:'#a2a94c'},{fur:'#c9a078',patch:'#75513a',iris:'#a4a849'}];return palette[Math.abs(Number(id)||0)%palette.length];}
   const COLORS = { plant: '#24a99a', consumer: '#ef8cae', lifts: ['#ef8547', '#45a8e2', '#f3c51f'] };
@@ -194,9 +197,24 @@
   function floorPalette(floor){if(floor>=10)return ['#e9d5ff','#fce7f3'];if(floor>=6)return floor%2?['#dbeafe','#d1fae5']:['#d1fae5','#dbeafe'];if(floor>=2)return floor%2?['#ffedd5','#fef3c7']:['#fef3c7','#ffedd5'];return ['#ffe4e6','#f6cfda'];}
   function repairRoomPatch(ctx,w,xRatio,y,floor,patchW,patchH,alpha=1){const x=xRatio*w;ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle=floorPalette(floor)[0];ctx.beginPath();ctx.roundRect(x-patchW/2,y-patchH/2,patchW,patchH,Math.min(3,patchH*.14));ctx.fill();ctx.restore();}
   function canvasContext(canvas){const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return null;const d=Math.min(devicePixelRatio||1,2),w=Math.round(r.width*d),h=Math.round(r.height*d);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}const ctx=canvas.getContext('2d');ctx.setTransform(d,0,0,d,0,0);return{ctx,width:r.width,height:r.height};}
+  function drawReferenceBuildingArt(ctx,w,h,b){
+    ctx.clearRect(0,0,w,h);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(buildingReference,0,0,w,h);
+    const laneW=b.railW/3,repairs=[[0,3],[0,1],[1,7],[1,10],[2,9]];
+    // The reference artwork contains parked, illustrated cars; patch just those bays so only the live C++ cars remain.
+    for(const[lane,floor]of repairs){const x=b.railX+lane*laneW,y=floorYAt(b,floor),left=x+laneW*.09,top=y-b.floorH*.43,cw=laneW*.82,ch=b.floorH*1.02;
+      const palette=[['#b76845','#d9935e','#884930'],['#4c88ac','#78b5d7','#376681'],['#b49137','#e0c15a','#7c682a']][lane];
+      const fill=ctx.createLinearGradient(left,top,left+cw,top+ch);fill.addColorStop(0,palette[0]);fill.addColorStop(.48,palette[1]);fill.addColorStop(1,palette[2]);
+      ctx.save();ctx.fillStyle=fill;ctx.strokeStyle='rgba(77,58,39,.75)';ctx.lineWidth=Math.max(1,w*.001);ctx.beginPath();ctx.roundRect(left,top,cw,ch,Math.max(3,w*.004));ctx.fill();ctx.stroke();
+      ctx.fillStyle='rgba(255,239,200,.18)';ctx.fillRect(left+cw*.13,top+ch*.12,cw*.74,ch*.56);ctx.fillStyle='rgba(74,59,43,.45)';ctx.fillRect(left+cw*.07,top+ch*.78,cw*.86,ch*.1);
+      ctx.fillStyle='rgba(255,242,203,.82)';ctx.fillRect(left+cw*.07,top+ch*.08,Math.max(1,w*.001),ch*.67);ctx.fillRect(left+cw*.92,top+ch*.08,Math.max(1,w*.001),ch*.67);ctx.restore();
+    }
+    // Replace the artwork's inconsistent floor badge lettering with the simulation's exact 1–9, A, B, C labels.
+    for(let floor=1;floor<=12;floor++){const y=floorYAt(b,floor),x=w*.029,rx=w*.018,ry=b.floorH*.28;ctx.save();ctx.fillStyle='rgba(112,79,53,.2)';ctx.beginPath();ctx.ellipse(x,y+ry*.06,rx*1.08,ry*1.08,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=['#ed9c91','#e6ad62','#9cafbd','#e1b7c5','#d9a16d','#97b1bd','#d5b477','#e9946d','#b9a28d','#dc896e','#91a87f','#df9868'][floor-1];ctx.beginPath();ctx.moveTo(x-rx*.8,y-ry*.55);ctx.lineTo(x,y-ry);ctx.lineTo(x+rx*.8,y-ry*.55);ctx.lineTo(x+rx,y);ctx.lineTo(x+rx*.8,y+ry*.55);ctx.lineTo(x,y+ry);ctx.lineTo(x-rx*.8,y+ry*.55);ctx.lineTo(x-rx,y);ctx.closePath();ctx.fill();ctx.strokeStyle='rgba(96,68,45,.52)';ctx.lineWidth=Math.max(.7,w*.0007);ctx.stroke();ctx.fillStyle='#fff8eb';ctx.font='800 '+Math.max(8,Math.min(12,b.floorH*.34))+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(safeFloor(floor),x,y);ctx.restore();}
+  }
   function drawBuildingArt(){
     const canvas=$('lift-art-canvas');if(!canvas)return;const surface=canvasContext(canvas);if(!surface)return;
     const{ctx,width:w,height:h}=surface,b=buildingLayout(w,h),fh=b.floorH,colors=['#ed9254','#66addb','#ebc84f'];
+    if(buildingReference.complete&&buildingReference.naturalWidth){drawReferenceBuildingArt(ctx,w,h,b);return;}
     ctx.clearRect(0,0,w,h);ctx.fillStyle='#f7f0e5';ctx.fillRect(0,0,w,h);
     const path=(points,fill,stroke='#76543a',lw=Math.max(.7,w*.001))=>{ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle='rgba(113,82,54,.28)';ctx.lineWidth=Math.min(lw,Math.max(.45,w*.00072));ctx.stroke();}};
     const box=(x,y,ww,hh,fill,stroke='#805d3e',lw=Math.max(.7,w*.001))=>path([[x,y],[x+ww,y],[x+ww,y+hh],[x,y+hh]],fill,stroke,lw);
